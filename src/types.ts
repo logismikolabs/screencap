@@ -130,6 +130,12 @@ export interface PageTarget {
   markerText?: string;
   /** Exact output filename (basename only, e.g. "study-light.png"). Overrides generated naming. */
   filename?: string;
+  /**
+   * Capture this target in its own fresh browser context (isolated storage),
+   * instead of sharing the per-viewport context. Required when per-page
+   * init-script seeds must not leak into the next capture.
+   */
+  isolateContext?: boolean;
 }
 
 export type CaptureInput = string | PageTarget;
@@ -216,6 +222,14 @@ export interface ScreencapOptions {
   stableFrames?: boolean;
   /** Fail a capture when the page raises an uncaught error (default: false). */
   failOnPageError?: boolean;
+  /** Substrings of page-error messages to ignore when failOnPageError is set. */
+  ignorePageErrors?: string[];
+  /**
+   * Capture every target in its own fresh browser context (isolated
+   * storage). A target's own `isolateContext` takes precedence. Slower than
+   * shared contexts; needed for per-shot storage seeds.
+   */
+  isolateContext?: boolean;
 }
 
 /**

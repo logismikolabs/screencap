@@ -146,6 +146,8 @@ Measured against [`https://awesome-apps.amplify.app/`](https://awesome-apps.ampl
 | `frozenTime` | `string \| number` | `undefined` | Freeze the page clock at this instant (ISO string or epoch ms) before navigation. |
 | `stableFrames` | `boolean` | `false` | Shoot viewport captures until two consecutive frames are identical (bounded), so late hydration does not land in the image. |
 | `failOnPageError` | `boolean` | `false` | Fail a capture when the page raises an uncaught error. |
+| `ignorePageErrors` | `string[]` | `[]` | Substrings of page-error messages to ignore when `failOnPageError` is set. |
+| `isolateContext` | `boolean` | `false` | Capture each target in a fresh browser context (isolated storage); a target's own `isolateContext` takes precedence. |
 | `hideSelectors` | `string[]` | `[]` | CSS selectors hidden via `visibility: hidden !important`. |
 | `retries` | `number` | `0` | Retry count for failed page captures. |
 | `ignoreHTTPSErrors` | `boolean` | `false` | Ignore TLS certificate errors (useful for local dev servers). |
