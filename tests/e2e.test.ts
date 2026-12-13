@@ -83,6 +83,21 @@ beforeAll(async () => {
       '/from-sitemap': `<html><body><h1>From Sitemap</h1></body></html>`,
       '/from-robots': `<html><body><h1>From Robots Sitemap</h1></body></html>`,
       '/blocked': `<html><body><h1>Blocked</h1></body></html>`,
+      '/seeded': `
+        <html><body>
+          <h1 id="seed-value">no-seed</h1>
+          <p id="clock-year"></p>
+          <script>
+            document.getElementById('seed-value').textContent =
+              localStorage.getItem('seed-key') ?? 'no-seed';
+            document.getElementById('clock-year').textContent = String(new Date().getFullYear());
+          </script>
+        </body></html>`,
+      '/pageerror': `
+        <html><body>
+          <h1>Boom page</h1>
+          <script>throw new Error('seeded pageerror');</script>
+        </body></html>`,
     };
 
     const html = pages[reqPath];
@@ -191,4 +206,42 @@ describe('screencap end-to-end', () => {
     expect(protectedShot).toBeDefined();
     expect(protectedShot!.httpStatus).toBe(200);
   }, 30000);
+
+  it('supports per-page init scripts, frozen clock, markers, stable frames, exact filenames, and page-error failures', async () => {
+    const outDir = path.join(tempRoot, 'seeded-stable');
+
+    const result = await screencap({
+      baseUrl,
+      discover: false,
+      pages: [
+        {
+          url: '/seeded',
+          filename: 'seeded-master.png',
+          initScript: `localStorage.setItem('seed-key', 'from-seed');`,
+          markerText: 'from-seed',
+        },
+        { url: '/about', filename: 'missing-marker.png', markerText: 'not-on-page' },
+        '/pageerror',
+      ],
+      viewports: [{ name: 'phone', width: 440, height: 956, deviceScaleFactor: 3 }],
+      fullPage: false,
+      frozenTime: '2026-01-15T12:00:00Z',
+      stableFrames: true,
+      failOnPageError: true,
+      retries: 0,
+      outDir,
+    });
+
+    expect(result.screenshots).toHaveLength(1);
+    expect(path.basename(result.screenshots[0].path)).toBe('seeded-master.png');
+    const bytes = await readFile(result.screenshots[0].path);
+    expect(bytes.length).toBeGreaterThan(0);
+    // 440x956 CSS at dsf 3 is a 1320x2868 master.
+    expect(result.screenshots[0].width).toBe(440);
+    expect(result.screenshots[0].height).toBe(956);
+
+    const failedUrls = result.failures.map((f) => f.url).sort();
+    expect(failedUrls).toEqual([`${baseUrl}/about`, `${baseUrl}/pageerror`]);
+    expect(result.failures.some((f) => f.error?.includes('Uncaught page error'))).toBe(true);
+  }, 60000);
 });

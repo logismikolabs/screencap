@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium, type Page } from 'playwright';
@@ -85,6 +86,10 @@ export async function screencap(options: ScreencapOptions): Promise<CaptureResul
     headless = true,
     writeManifest = true,
     onProgress,
+    initScript: initScriptOption,
+    frozenTime,
+    stableFrames = false,
+    failOnPageError = false,
   } = options;
 
   const shouldDiscover =
@@ -181,8 +186,38 @@ export async function screencap(options: ScreencapOptions): Promise<CaptureResul
             for (let attempt = 0; attempt <= retries; attempt += 1) {
               const page = await context.newPage();
               page.setDefaultTimeout(timeout);
+              const pageErrors: string[] = [];
+              page.on('pageerror', (err) => pageErrors.push(err.message));
 
               try {
+                if (frozenTime !== undefined) {
+                  // Playwright's clock controller needs a document first;
+                  // navigate, then install. Some embedding environments
+                  // (vitest workers) make install throw instead, in which
+                  // case fall back to freezing Date via an init script
+                  // (timers keep running, Date reads stay frozen).
+                  let clockInstalled = false;
+                  try {
+                    await page.goto('about:blank');
+                    await page.clock.install({ time: new Date(frozenTime) });
+                    clockInstalled = true;
+                  } catch {
+                    clockInstalled = false;
+                  }
+                  if (!clockInstalled) {
+                    const frozenMs = new Date(frozenTime).getTime();
+                    await page.addInitScript(
+                      `(() => { const RealDate = window.Date; const frozen = ${frozenMs}; class FrozenDate extends RealDate { constructor(...args) { super(...(args.length ? args : [frozen])); } static now() { return frozen; } } window.Date = FrozenDate; })();`,
+                    );
+                  }
+                }
+                const seedScript =
+                  target.initScript ??
+                  (typeof initScriptOption === 'function'
+                    ? initScriptOption(target)
+                    : initScriptOption);
+                if (seedScript) await page.addInitScript(seedScript);
+
                 const response = await page.goto(target.url, { waitUntil, timeout });
 
                 if (targetWaitSelector) {
@@ -190,6 +225,14 @@ export async function screencap(options: ScreencapOptions): Promise<CaptureResul
                     state: 'visible',
                     timeout,
                   });
+                }
+
+                if (target.markerText) {
+                  await page
+                    .getByText(target.markerText, { exact: false })
+                    .filter({ visible: true })
+                    .first()
+                    .waitFor({ state: 'visible', timeout });
                 }
 
                 if (hideSelectors.length > 0) {
@@ -200,7 +243,13 @@ export async function screencap(options: ScreencapOptions): Promise<CaptureResul
                   await page.waitForTimeout(targetWaitTimeout);
                 }
 
-                const filename = buildScreenshotFilename(target.url, vp.name, format, target.name);
+                if (failOnPageError && pageErrors.length > 0) {
+                  throw new Error(`Uncaught page error(s): ${pageErrors.join('; ')}`);
+                }
+
+                const filename = target.filename
+                  ? path.basename(target.filename)
+                  : buildScreenshotFilename(target.url, vp.name, format, target.name);
                 const filePath = uniquePath(resolvedOutDir, filename, usedFilenames);
                 const maskLocators = mask.map((sel) => page.locator(sel));
 
@@ -214,6 +263,22 @@ export async function screencap(options: ScreencapOptions): Promise<CaptureResul
 
                 if (targetSelector) {
                   await page.locator(targetSelector).first().screenshot(screenshotOptions);
+                } else if (stableFrames) {
+                  const { path: _path, ...bufferOptions } = screenshotOptions;
+                  let buffer: Buffer | null = null;
+                  let previousHash = '';
+                  for (let shot = 0; shot < 25; shot += 1) {
+                    buffer = await page.screenshot({
+                      ...bufferOptions,
+                      fullPage: targetFullPage,
+                    });
+                    const hash = createHash('sha1').update(buffer).digest('hex');
+                    if (hash === previousHash) break;
+                    previousHash = hash;
+                    await page.waitForTimeout(400);
+                  }
+                  if (!buffer) throw new Error('Stable-frame capture produced no frame');
+                  await writeFile(filePath, buffer);
                 } else {
                   await page.screenshot({
                     ...screenshotOptions,
