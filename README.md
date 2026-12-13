@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./assets/banner.jpg" alt="screencap — Auto-discover & capture every page across any viewport" width="100%" />
+</p>
+
 # screencap
 
 > Automated full-app screenshot capture for web apps — auto-discover pages via link crawling & sitemaps or supply your own list, across any viewport.
@@ -20,6 +24,14 @@
 - **Deterministic Visuals** — Disables CSS animations by default, supports `colorScheme` (`light` / `dark`), `mask` locators for dynamic regions, and `hideSelectors` for banners/widgets.
 - **Authentication Ready** — Supports Playwright `storageState` JSON files, custom HTTP headers, cookies, HTTP Basic/Digest credentials, and `ignoreHTTPSErrors` for local dev servers.
 - **Structured Output** — Writes collision-safe filenames and a machine-readable `manifest.json` summarizing every artifact, HTTP status, timing, and failure.
+
+---
+
+## How It Works
+
+<p align="center">
+  <img src="./assets/architecture.jpg" alt="screencap workflow: Input, Discover, Capture, Output" width="100%" />
+</p>
 
 ---
 
