@@ -1,0 +1,256 @@
+# screencap
+
+> Automated full-app screenshot capture for web apps — auto-discover pages via link crawling & sitemaps or supply your own list, across any viewport.
+
+![TypeScript](https://img.shields.io/badge/TypeScript-7.0-3178C6?logo=typescript&logoColor=white)
+![Playwright](https://img.shields.io/badge/Playwright-1.66-2EAD33?logo=playwright&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A520-339933?logo=node.js&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+
+`screencap` is a fast, Playwright-powered TypeScript library and CLI for capturing screenshots across every page of a web application. Whether you need visual regression baselines, design review decks, documentation assets, or multi-viewport audits, `screencap` handles page discovery, authentication, concurrency, and deterministic rendering out of the box.
+
+---
+
+## Features
+
+- **Hybrid Page Discovery** — Combines in-browser BFS link crawling (works on SPAs and JS-rendered navigation) with `sitemap.xml`, `<sitemapindex>`, and `robots.txt` `Sitemap:` directives.
+- **Explicit & Custom Targets** — Provide raw URLs, relative paths, `--pages-file`, or per-page `PageTarget` overrides (`name`, `selector`, `fullPage`, `waitForSelector`, `waitForTimeout`).
+- **Multi-Viewport Presets & Custom Sizes** — Built-in `desktop` (`1440×900`), `tablet` (`768×1024`), and `mobile` (`390×844`) presets with device scale factor and touch emulation, plus arbitrary `WxH` or `ViewportConfig` definitions.
+- **Full-Page & Element Capture** — Capture full scrollable pages, above-the-fold viewports, or targeted CSS selectors.
+- **Deterministic Visuals** — Disables CSS animations by default, supports `colorScheme` (`light` / `dark`), `mask` locators for dynamic regions, and `hideSelectors` for banners/widgets.
+- **Authentication Ready** — Supports Playwright `storageState` JSON files, custom HTTP headers, cookies, HTTP Basic/Digest credentials, and `ignoreHTTPSErrors` for local dev servers.
+- **Structured Output** — Writes collision-safe filenames and a machine-readable `manifest.json` summarizing every artifact, HTTP status, timing, and failure.
+
+---
+
+## Installation
+
+```bash
+npm install screencap
+npx playwright install chromium
+```
+
+Or run directly from source:
+
+```bash
+git clone https://github.com/logismikolabs/screencap.git
+cd screencap
+npm install
+npx playwright install chromium
+npm run build
+```
+
+---
+
+## Quick Start
+
+### CLI
+
+```bash
+# Auto-discover all pages and capture desktop + mobile screenshots
+npx screencap --url https://awesome-apps.amplify.app/ --viewports desktop,mobile --out ./screenshots
+
+# Capture specific pages with dark mode and an element selector
+npx screencap --url http://localhost:3000 --pages /,/pricing --selector "#hero" --color-scheme dark
+```
+
+### Programmatic API
+
+```ts
+import { screencap } from 'screencap';
+
+const result = await screencap({
+  baseUrl: 'https://awesome-apps.amplify.app/',
+  discover: {
+    crawl: true,
+    sitemap: true,
+    maxPages: 50,
+    maxDepth: 3,
+    exclude: ['/admin/**'],
+  },
+  viewports: ['desktop', 'tablet', 'mobile'],
+  concurrency: 4,
+  outDir: './screenshots',
+});
+
+console.log(`Captured ${result.screenshots.length} screenshots in ${result.totalDurationMs}ms`);
+console.log(`Manifest written to ${result.manifestPath}`);
+```
+
+---
+
+## Benchmarks
+
+Measured against [`https://awesome-apps.amplify.app/`](https://awesome-apps.amplify.app/) (26 live pages) using `screencap` v0.1.0 with Playwright `1.66.0` (Chromium headless) on Node.js `v24.22.3` (Windows):
+
+| Benchmark | Pages / Shots | Concurrency | Total Time | Avg Speed | Output Size | Failures |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Auto-Discovery** (`crawl` + `sitemap`) | 26 pages | 1 | 19.86 s | 764 ms/page | — | 0 |
+| **Desktop Capture (Sequential)** | 26 shots (`1440×900`) | 1 | 24.99 s | 961 ms/page | 8.75 MB | 0 |
+| **Desktop Capture (Concurrent)** | 26 shots (`1440×900`) | 4 | **7.22 s** | **278 ms/page** | 8.73 MB | 0 |
+| **Multi-Viewport** (`desktop`, `tablet`, `mobile`) | 78 shots | 4 | 29.95 s | 384 ms/shot | 58.20 MB | 0 |
+
+- Increasing `concurrency` from `1` to `4` reduced 26-page desktop capture time from **24.99 s** to **7.22 s** (**3.46× speedup**).
+- Discovery skips heavy `image`, `media`, and `font` assets and filters non-HTML responses (`content-type`), keeping crawl overhead low while still executing client-side routing.
+
+---
+
+## API Reference
+
+### `screencap(options: ScreencapOptions): Promise<CaptureResult>`
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `baseUrl` | `string` | `undefined` | Base URL for discovery and resolving relative `pages`. |
+| `pages` | `Array<string \| PageTarget>` | `[]` | Explicit URLs or `PageTarget` objects to capture. |
+| `discover` | `boolean \| Partial<DiscoverOptions>` | `true` if `baseUrl` set & `pages` empty | Auto-discover pages via crawling and sitemaps. |
+| `outDir` | `string` | `'./screenshots'` | Output directory for screenshots and `manifest.json`. |
+| `viewports` | `Array<ViewportConfig \| 'desktop' \| 'tablet' \| 'mobile'>` | `['desktop']` | Viewports to capture for each page. |
+| `fullPage` | `boolean` | `true` | Capture full scrollable page (ignored when `selector` is set). |
+| `selector` | `string` | `undefined` | Default CSS selector to capture an element instead of the page. |
+| `format` | `'png' \| 'jpeg'` | `'png'` | Output image format. |
+| `quality` | `number` | `undefined` | JPEG quality (`0–100`), used only when `format: 'jpeg'`. |
+| `concurrency` | `number` | `4` | Number of concurrent pages captured per viewport. |
+| `timeout` | `number` | `30000` | Navigation and screenshot timeout in ms. |
+| `waitUntil` | `'load' \| 'domcontentloaded' \| 'networkidle' \| 'commit'` | `'networkidle'` | Navigation readiness event. |
+| `waitForSelector` | `string` | `undefined` | Wait for CSS selector to become visible before capture. |
+| `waitForTimeout` | `number` | `undefined` | Extra delay in ms after load before capture. |
+| `colorScheme` | `'light' \| 'dark' \| 'no-preference'` | `undefined` | Emulate `prefers-color-scheme`. |
+| `animations` | `'disabled' \| 'allow'` | `'disabled'` | Freeze CSS animations/transitions during capture. |
+| `mask` | `string[]` | `[]` | CSS selectors to mask during capture. |
+| `hideSelectors` | `string[]` | `[]` | CSS selectors hidden via `visibility: hidden !important`. |
+| `retries` | `number` | `0` | Retry count for failed page captures. |
+| `ignoreHTTPSErrors` | `boolean` | `false` | Ignore TLS certificate errors (useful for local dev servers). |
+| `auth` | `AuthConfig` | `undefined` | `storageState`, `headers`, `cookies`, or `httpCredentials`. |
+| `headless` | `boolean` | `true` | Run Chromium headless (`false` for debugging). |
+| `writeManifest` | `boolean` | `true` | Write `manifest.json` in `outDir`. |
+| `onProgress` | `(event: ProgressEvent) => void` | `undefined` | Progress callback for `discover` and `capture` phases. |
+
+### `discoverPages(options)`
+
+Standalone helper to discover same-origin URLs without capturing screenshots:
+
+```ts
+import { discoverPages } from 'screencap';
+
+const urls = await discoverPages({
+  baseUrl: 'https://awesome-apps.amplify.app/',
+  crawl: true,
+  sitemap: true,
+  robotsTxt: true,
+  maxPages: 100,
+  maxDepth: 3,
+  include: ['/apps/**'],
+  exclude: ['**/delete-account'],
+});
+```
+
+### Authentication & Dynamic Content Example
+
+```ts
+import { screencap } from 'screencap';
+
+await screencap({
+  baseUrl: 'https://app.example.com',
+  discover: false,
+  pages: [
+    { url: '/dashboard', name: 'dashboard', waitForSelector: '[data-loaded="true"]' },
+    { url: '/settings', name: 'settings-form', selector: 'form#profile' },
+  ],
+  auth: {
+    storageState: './playwright-auth.json',
+    headers: { Authorization: 'Bearer <token>' },
+  },
+  mask: ['[data-testid="clock"]', '.user-avatar'],
+  hideSelectors: ['#cookie-banner', '.intercom-launcher'],
+  colorScheme: 'dark',
+  retries: 1,
+  outDir: './artifacts/screenshots',
+});
+```
+
+---
+
+## CLI Reference
+
+```text
+Usage:
+  screencap --url <baseUrl> [options]
+  screencap --pages <url1,url2,...> [options]
+
+Options:
+  -u, --url <url>               Base URL of the web app
+  -p, --pages <urls>            Comma-separated list of URLs or relative paths (repeatable)
+      --pages-file <path>       File containing one URL/path per line (supports # comments)
+  -o, --out <dir>               Output directory (default: "./screenshots")
+      --discover                Enable auto-discovery (default: true when --url is set without --pages)
+      --no-crawl                Disable in-browser link crawling during discovery
+      --no-sitemap              Disable sitemap.xml lookup during discovery
+      --max-pages <n>           Maximum pages to discover (default: 100)
+      --max-depth <n>           Maximum link crawl depth (default: 3)
+      --include <pattern>       Include URL glob pattern (repeatable)
+      --exclude <pattern>       Exclude URL glob pattern (repeatable)
+  -v, --viewports <list>        Comma-separated presets (desktop,tablet,mobile) or WxH (e.g. 1280x720)
+      --full-page               Capture full scrollable page (default: true)
+      --no-full-page            Capture viewport only
+  -s, --selector <css>          Capture a specific CSS selector instead of the full page
+  -f, --format <png|jpeg>       Screenshot image format (default: "png")
+      --quality <0-100>         JPEG quality (only when --format jpeg)
+  -c, --concurrency <n>         Concurrent pages per viewport (default: 4)
+      --timeout <ms>            Navigation/screenshot timeout in ms (default: 30000)
+      --wait-until <event>      load | domcontentloaded | networkidle | commit (default: "networkidle")
+      --wait-for-selector <css> Wait for selector to be visible before capture
+      --wait-for-timeout <ms>   Extra wait in ms after page load
+      --color-scheme <mode>     light | dark | no-preference
+      --animations <mode>       disabled | allow (default: "disabled")
+      --mask <selector>         CSS selector to mask during capture (repeatable)
+      --hide <selector>         CSS selector to hide before capture (repeatable)
+      --retries <n>             Retry attempts for failed captures (default: 0)
+      --ignore-https-errors     Ignore HTTPS certificate errors
+      --storage-state <path>    Path to Playwright storageState JSON file for auth
+      --header <Key:Value>      Extra HTTP header (repeatable)
+      --headed                  Run browser in headed mode
+  -h, --help                    Show this help message
+      --version                 Show version
+```
+
+---
+
+## Output & Manifest
+
+Each run saves screenshots named `<slug>--<viewport>.<ext>` (for example `index--desktop.png`, `apps_trip-wallet--mobile.png`) alongside `manifest.json`:
+
+```json
+{
+  "generatedAt": "2026-12-13T21:30:00.000Z",
+  "totalDurationMs": 7220,
+  "discoveredUrls": ["https://awesome-apps.amplify.app/", "..."],
+  "screenshots": [
+    {
+      "url": "https://awesome-apps.amplify.app/",
+      "path": "/abs/path/to/screenshots/index--desktop.png",
+      "viewport": "desktop",
+      "width": 1440,
+      "height": 900,
+      "fullPage": true,
+      "durationMs": 412,
+      "httpStatus": 200
+    }
+  ],
+  "failures": []
+}
+```
+
+---
+
+## Development
+
+```bash
+npm run typecheck   # Type-check with TypeScript
+npm run build       # Compile ESM + .d.ts declarations to dist/
+npm test            # Run unit & end-to-end tests with Vitest
+```
+
+## License
+
+MIT

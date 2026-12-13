@@ -1,0 +1,306 @@
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { chromium, type Page } from 'playwright';
+import { createBrowserContext } from './browser.js';
+import { discoverPages } from './discover.js';
+import type {
+  CaptureFailure,
+  CaptureInput,
+  CaptureResult,
+  DiscoverOptions,
+  PageTarget,
+  ScreencapOptions,
+  ScreenshotArtifact,
+} from './types.js';
+import { buildScreenshotFilename, normalizeUrl, resolveViewports } from './url.js';
+
+interface ResolvedTarget extends PageTarget {
+  url: string;
+}
+
+async function applyHideSelectors(page: Page, selectors: string[]): Promise<void> {
+  if (selectors.length === 0) return;
+  const css = selectors.map((sel) => `${sel} { visibility: hidden !important; }`).join('\n');
+  await page.addStyleTag({ content: css });
+}
+
+function toPageTarget(input: CaptureInput, baseUrl?: string): ResolvedTarget {
+  const rawObj: PageTarget = typeof input === 'string' ? { url: input } : input;
+  const normalized = normalizeUrl(rawObj.url, baseUrl, {
+    stripQuery: false,
+    stripHash: false,
+  });
+  if (!normalized) {
+    throw new Error(`Invalid page URL: ${rawObj.url}`);
+  }
+  return {
+    ...rawObj,
+    url: normalized,
+  };
+}
+
+function uniquePath(outDir: string, filename: string, usedFilenames: Set<string>): string {
+  if (!usedFilenames.has(filename)) {
+    usedFilenames.add(filename);
+    return path.join(outDir, filename);
+  }
+  const ext = path.extname(filename);
+  const stem = filename.slice(0, -ext.length);
+  let counter = 2;
+  while (usedFilenames.has(`${stem}_${counter}${ext}`)) {
+    counter += 1;
+  }
+  const unique = `${stem}_${counter}${ext}`;
+  usedFilenames.add(unique);
+  return path.join(outDir, unique);
+}
+
+/**
+ * Discover and/or capture screenshots for all target pages across configured viewports.
+ */
+export async function screencap(options: ScreencapOptions): Promise<CaptureResult> {
+  const startedAt = Date.now();
+  const {
+    baseUrl,
+    pages = [],
+    discover,
+    outDir = './screenshots',
+    viewports: rawViewports,
+    fullPage: defaultFullPage = true,
+    selector: defaultSelector,
+    format = 'png',
+    quality,
+    concurrency = 4,
+    timeout = 30000,
+    waitUntil = 'networkidle',
+    waitForSelector: defaultWaitForSelector,
+    waitForTimeout: defaultWaitForTimeout,
+    colorScheme,
+    animations = 'disabled',
+    mask = [],
+    hideSelectors = [],
+    retries = 0,
+    ignoreHTTPSErrors = false,
+    auth,
+    headless = true,
+    writeManifest = true,
+    onProgress,
+  } = options;
+
+  const shouldDiscover =
+    discover === true ||
+    (typeof discover === 'object' && discover !== null) ||
+    (discover === undefined && Boolean(baseUrl) && pages.length === 0);
+
+  if (!shouldDiscover && pages.length === 0) {
+    throw new Error('Provide either `pages` or `baseUrl` (with discovery enabled).');
+  }
+
+  const discoverConfig: DiscoverOptions | null = shouldDiscover
+    ? {
+        ...(typeof discover === 'object' ? discover : {}),
+        baseUrl: (typeof discover === 'object' && discover.baseUrl) || baseUrl || '',
+      }
+    : null;
+
+  if (discoverConfig && !discoverConfig.baseUrl) {
+    throw new Error('`baseUrl` is required when `discover` is enabled.');
+  }
+
+  const viewports = resolveViewports(rawViewports);
+  const resolvedOutDir = path.resolve(outDir);
+  await mkdir(resolvedOutDir, { recursive: true });
+
+  const browser = await chromium.launch({ headless });
+  const screenshots: ScreenshotArtifact[] = [];
+  const failures: CaptureFailure[] = [];
+  let discoveredUrls: string[] = [];
+
+  try {
+    if (discoverConfig) {
+      const discoveryContext = await createBrowserContext(browser, auth, {
+        colorScheme,
+        ignoreHTTPSErrors,
+      });
+      try {
+        discoveredUrls = await discoverPages({
+          ...discoverConfig,
+          timeout: discoverConfig.timeout ?? timeout,
+          auth,
+          context: discoveryContext,
+          onProgress,
+        });
+      } finally {
+        await discoveryContext.close();
+      }
+    }
+
+    // Merge explicit pages and discovered URLs, keeping explicit PageTarget metadata on duplicates.
+    const targetMap = new Map<string, ResolvedTarget>();
+    for (const input of pages) {
+      const target = toPageTarget(input, baseUrl);
+      targetMap.set(target.url, target);
+    }
+    for (const url of discoveredUrls) {
+      if (!targetMap.has(url)) {
+        targetMap.set(url, { url });
+      }
+    }
+
+    const targets = Array.from(targetMap.values());
+    const totalTasks = targets.length * viewports.length;
+    let completedTasks = 0;
+    const usedFilenames = new Set<string>();
+
+    for (const vp of viewports) {
+      const context = await createBrowserContext(browser, auth, {
+        viewport: vp,
+        colorScheme,
+        ignoreHTTPSErrors,
+      });
+      try {
+        let nextIndex = 0;
+        const workerCount = Math.max(1, Math.min(concurrency, targets.length));
+
+        const runWorker = async (): Promise<void> => {
+          while (true) {
+            const idx = nextIndex;
+            nextIndex += 1;
+            if (idx >= targets.length) break;
+
+            const target = targets[idx];
+            const taskStart = Date.now();
+            const targetSelector = target.selector ?? defaultSelector;
+            const targetFullPage = targetSelector ? false : (target.fullPage ?? defaultFullPage);
+            const targetWaitSelector = target.waitForSelector ?? defaultWaitForSelector;
+            const targetWaitTimeout = target.waitForTimeout ?? defaultWaitForTimeout;
+
+            let lastError: unknown;
+            let captured: ScreenshotArtifact | null = null;
+
+            for (let attempt = 0; attempt <= retries; attempt += 1) {
+              const page = await context.newPage();
+              page.setDefaultTimeout(timeout);
+
+              try {
+                const response = await page.goto(target.url, { waitUntil, timeout });
+
+                if (targetWaitSelector) {
+                  await page.locator(targetWaitSelector).first().waitFor({
+                    state: 'visible',
+                    timeout,
+                  });
+                }
+
+                if (hideSelectors.length > 0) {
+                  await applyHideSelectors(page, hideSelectors);
+                }
+
+                if (targetWaitTimeout && targetWaitTimeout > 0) {
+                  await page.waitForTimeout(targetWaitTimeout);
+                }
+
+                const filename = buildScreenshotFilename(target.url, vp.name, format, target.name);
+                const filePath = uniquePath(resolvedOutDir, filename, usedFilenames);
+                const maskLocators = mask.map((sel) => page.locator(sel));
+
+                const screenshotOptions = {
+                  path: filePath,
+                  type: format,
+                  animations,
+                  ...(maskLocators.length > 0 ? { mask: maskLocators } : {}),
+                  ...(format === 'jpeg' && quality !== undefined ? { quality } : {}),
+                };
+
+                if (targetSelector) {
+                  await page.locator(targetSelector).first().screenshot(screenshotOptions);
+                } else {
+                  await page.screenshot({
+                    ...screenshotOptions,
+                    fullPage: targetFullPage,
+                  });
+                }
+
+                captured = {
+                  url: target.url,
+                  path: filePath,
+                  viewport: vp.name,
+                  width: vp.width,
+                  height: vp.height,
+                  fullPage: targetFullPage,
+                  ...(targetSelector ? { selector: targetSelector } : {}),
+                  durationMs: Date.now() - taskStart,
+                  ...(response ? { httpStatus: response.status() } : {}),
+                };
+                break;
+              } catch (err) {
+                lastError = err;
+              } finally {
+                await page.close();
+              }
+            }
+
+            if (captured) {
+              screenshots.push(captured);
+              completedTasks += 1;
+              onProgress?.({
+                phase: 'capture',
+                completed: completedTasks,
+                total: totalTasks,
+                url: target.url,
+                viewport: vp.name,
+                status: 'ok',
+              });
+            } else {
+              const message = lastError instanceof Error ? lastError.message : String(lastError);
+              failures.push({
+                url: target.url,
+                viewport: vp.name,
+                error: message,
+              });
+              completedTasks += 1;
+              onProgress?.({
+                phase: 'capture',
+                completed: completedTasks,
+                total: totalTasks,
+                url: target.url,
+                viewport: vp.name,
+                status: 'error',
+                error: message,
+              });
+            }
+          }
+        };
+
+        await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+
+  const totalDurationMs = Date.now() - startedAt;
+  let manifestPath: string | undefined;
+
+  if (writeManifest) {
+    manifestPath = path.join(resolvedOutDir, 'manifest.json');
+    const manifest = {
+      generatedAt: new Date().toISOString(),
+      totalDurationMs,
+      discoveredUrls,
+      screenshots,
+      failures,
+    };
+    await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+  }
+
+  return {
+    screenshots,
+    failures,
+    discoveredUrls,
+    totalDurationMs,
+    manifestPath,
+  };
+}
