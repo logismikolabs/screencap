@@ -1,16 +1,24 @@
 <p align="center">
-  <img src="./assets/banner.jpg" alt="screencap — Auto-discover & capture every page across any viewport" width="100%" />
+  <img src="./assets/social-preview.jpg" alt="screencap by Logismiko Labs — Full-app screenshot capture & auto-discovery" width="100%" />
 </p>
 
 # screencap
 
 > Automated full-app screenshot capture for web apps — auto-discover pages via link crawling & sitemaps or supply your own list, across any viewport.
 
-![TypeScript](https://img.shields.io/badge/TypeScript-7.0-3178C6?logo=typescript&logoColor=white)
-![Playwright](https://img.shields.io/badge/Playwright-1.66-2EAD33?logo=playwright&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A520-339933?logo=node.js&logoColor=white)
-![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
-[![by logismikolabs](https://img.shields.io/badge/by-logismikolabs-0EA5E9?logo=github&logoColor=white)](https://github.com/logismikolabs)
+<p align="center">
+  <img src="https://img.shields.io/badge/TypeScript-7.0-3178C6?logo=typescript&logoColor=white" alt="TypeScript 7.0" />
+  <img src="https://img.shields.io/badge/Playwright-1.66-2EAD33?logo=playwright&logoColor=white" alt="Playwright 1.66" />
+  <img src="https://img.shields.io/badge/Node.js-%E2%89%A520-339933?logo=node.js&logoColor=white" alt="Node.js >= 20" />
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-0D9488" alt="License: MIT" /></a>
+  <a href="https://github.com/logismikolabs"><img src="https://img.shields.io/badge/by-Logismiko_Labs-0B1220?logo=github&logoColor=2DD4BF" alt="by Logismiko Labs" /></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start"><img src="https://img.shields.io/badge/Quick_Start-0F766E?style=for-the-badge" alt="Quick Start" /></a>
+  <a href="#benchmarks"><img src="https://img.shields.io/badge/Benchmarks-334155?style=for-the-badge" alt="Benchmarks" /></a>
+  <a href="#cli-reference"><img src="https://img.shields.io/badge/CLI_Reference-334155?style=for-the-badge" alt="CLI Reference" /></a>
+</p>
 
 `screencap` is a fast, Playwright-powered TypeScript library and CLI for capturing screenshots across every page of a web application. Whether you need visual regression baselines, design review decks, documentation assets, or multi-viewport audits, `screencap` handles page discovery, authentication, concurrency, and deterministic rendering out of the box.
 
@@ -272,9 +280,9 @@ MIT © [logismikolabs](https://github.com/logismikolabs)
 
 <p align="center">
   <a href="https://github.com/logismikolabs">
-    <img src="./assets/logismikolabs.jpg" alt="logismikolabs — Open Source Developer Tools" width="480" />
+    <img src="./assets/logismikolabs.jpg" alt="Logismiko Labs — Measured tools for shipping software." width="560" />
   </a>
 </p>
 <p align="center">
-  Built and maintained by <a href="https://github.com/logismikolabs"><strong>logismikolabs</strong></a> · <a href="mailto:logismikolabs@gmail.com">logismikolabs@gmail.com</a>
+  Built and maintained by <a href="https://github.com/logismikolabs"><strong>Logismiko Labs</strong></a> · <a href="mailto:logismikolabs@gmail.com">logismikolabs@gmail.com</a>
 </p>
