@@ -34,6 +34,27 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+:focus-visible {
+  outline: 2px solid var(--primary-bright);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 50;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--primary-bright);
+  color: var(--panel-navy);
+  font-weight: 700;
+}
+
+.skip-link:focus {
+  left: 16px;
+}
+
 a {
   color: var(--primary-dark);
   text-decoration: none;
