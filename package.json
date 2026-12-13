@@ -30,9 +30,25 @@
     "crawler",
     "sitemap",
     "webapp",
-    "visual-testing"
+    "visual-testing",
+    "cli",
+    "typescript",
+    "responsive",
+    "automation"
   ],
+  "author": "logismikolabs <logismikolabs@gmail.com>",
   "license": "MIT",
+  "homepage": "https://github.com/logismikolabs/screencap#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/logismikolabs/screencap.git"
+  },
+  "bugs": {
+    "url": "https://github.com/logismikolabs/screencap/issues"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "dependencies": {
     "playwright": "^1.66.0"
   },
