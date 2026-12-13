@@ -46,8 +46,10 @@
 
 ## Installation
 
+Install directly from the latest GitHub Release (no npm registry or auth required):
+
 ```bash
-npm install screencap
+npm install https://github.com/logismikolabs/screencap/releases/download/v0.1.0/screencap-0.1.0.tgz
 npx playwright install chromium
 ```
 
