@@ -90,6 +90,8 @@ export async function screencap(options: ScreencapOptions): Promise<CaptureResul
     frozenTime,
     stableFrames = false,
     failOnPageError = false,
+    ignorePageErrors = [],
+    isolateContext: defaultIsolateContext = false,
   } = options;
 
   const shouldDiscover =
@@ -184,7 +186,15 @@ export async function screencap(options: ScreencapOptions): Promise<CaptureResul
             let captured: ScreenshotArtifact | null = null;
 
             for (let attempt = 0; attempt <= retries; attempt += 1) {
-              const page = await context.newPage();
+              const isolate = target.isolateContext ?? defaultIsolateContext;
+              const activeContext = isolate
+                ? await createBrowserContext(browser, auth, {
+                    viewport: vp,
+                    colorScheme,
+                    ignoreHTTPSErrors,
+                  })
+                : context;
+              const page = await activeContext.newPage();
               page.setDefaultTimeout(timeout);
               const pageErrors: string[] = [];
               page.on('pageerror', (err) => pageErrors.push(err.message));
@@ -243,8 +253,11 @@ export async function screencap(options: ScreencapOptions): Promise<CaptureResul
                   await page.waitForTimeout(targetWaitTimeout);
                 }
 
-                if (failOnPageError && pageErrors.length > 0) {
-                  throw new Error(`Uncaught page error(s): ${pageErrors.join('; ')}`);
+                const fatalPageErrors = pageErrors.filter(
+                  (m) => !ignorePageErrors.some((ignored) => m.includes(ignored)),
+                );
+                if (failOnPageError && fatalPageErrors.length > 0) {
+                  throw new Error(`Uncaught page error(s): ${fatalPageErrors.join('; ')}`);
                 }
 
                 const filename = target.filename
@@ -302,6 +315,7 @@ export async function screencap(options: ScreencapOptions): Promise<CaptureResul
                 lastError = err;
               } finally {
                 await page.close();
+                if (activeContext !== context) await activeContext.close();
               }
             }
 

@@ -93,6 +93,14 @@ beforeAll(async () => {
             document.getElementById('clock-year').textContent = String(new Date().getFullYear());
           </script>
         </body></html>`,
+      '/seeded-b': `
+        <html><body>
+          <h1 id="seed-value">no-seed</h1>
+          <script>
+            document.getElementById('seed-value').textContent =
+              localStorage.getItem('seed-key') ?? 'no-seed';
+          </script>
+        </body></html>`,
       '/pageerror': `
         <html><body>
           <h1>Boom page</h1>
@@ -243,5 +251,34 @@ describe('screencap end-to-end', () => {
     const failedUrls = result.failures.map((f) => f.url).sort();
     expect(failedUrls).toEqual([`${baseUrl}/about`, `${baseUrl}/pageerror`]);
     expect(result.failures.some((f) => f.error?.includes('Uncaught page error'))).toBe(true);
+  }, 60000);
+
+  it('isolates storage per target when isolateContext is set', async () => {
+    const outDir = path.join(tempRoot, 'isolated');
+
+    const result = await screencap({
+      baseUrl,
+      discover: false,
+      pages: [
+        {
+          url: '/seeded',
+          filename: 'seed-a.png',
+          initScript: `localStorage.setItem('seed-key', 'first');`,
+          markerText: 'first',
+        },
+        {
+          url: '/seeded-b',
+          filename: 'seed-b.png',
+          markerText: 'no-seed',
+        },
+      ],
+      viewports: ['desktop'],
+      concurrency: 1,
+      isolateContext: true,
+      outDir,
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.screenshots).toHaveLength(2);
   }, 60000);
 });
