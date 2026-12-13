@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>screencap — Full-App Screenshot Capture &amp; Auto-Discovery | Logismiko Labs</title>
+  <meta name="description" content="Playwright-powered TypeScript library and CLI to auto-discover pages and capture screenshots across desktop, tablet, and mobile viewports." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-row">
+      <a class="brand" href="#">
+        <span>screencap</span>
+        <span class="brand-pill">v0.1.0</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#architecture">Workflow</a>
+        <a href="#benchmarks">Benchmarks</a>
+        <a href="#usage">Usage</a>
+        <a href="https://logismikolabs.github.io/">Logismiko Labs</a>
+        <a href="https://github.com/logismikolabs/screencap">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="eyebrow">Logismiko Labs · Open Source</div>
+          <h1>Capture every page of your web app, automatically.</h1>
+          <p class="lead">
+            A Playwright-powered TypeScript library &amp; CLI that discovers routes via in-browser link crawling,
+            <code>sitemap.xml</code>, and <code>robots.txt</code>—or captures your explicit page list across any viewport.
+          </p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#usage">Quick Start</a>
+            <a class="btn btn-ghost" href="https://github.com/logismikolabs/screencap/releases/tag/v0.1.0">Download v0.1.0</a>
+            <a class="btn btn-ghost" href="https://github.com/logismikolabs/screencap">View Source</a>
+          </div>
+          <div class="install-box">
+            <code id="install-cmd">npm install https://github.com/logismikolabs/screencap/releases/download/v0.1.0/screencap-0.1.0.tgz</code>
+            <button class="copy-btn" type="button" onclick="copyInstall()">Copy</button>
+          </div>
+        </div>
+        <div class="hero-card">
+          <img src="../assets/social-preview.jpg" alt="screencap by Logismiko Labs" />
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2>Built for real-world web apps</h2>
+          <p>Everything needed for visual baselines, documentation decks, and responsive QA in one zero-config package.</p>
+        </div>
+        <div class="cards-grid">
+          <article class="card">
+            <h3>Hybrid Auto-Discovery</h3>
+            <p>Combines in-browser BFS link crawling (works on SPAs) with <code>sitemap.xml</code>, <code>&lt;sitemapindex&gt;</code>, and <code>robots.txt</code> directives.</p>
+          </article>
+          <article class="card">
+            <h3>Multi-Viewport Presets</h3>
+            <p>Built-in <code>desktop</code> (1440×900), <code>tablet</code> (768×1024), and <code>mobile</code> (390×844) presets plus custom <code>WxH</code> dimensions.</p>
+          </article>
+          <article class="card">
+            <h3>Full-Page &amp; Elements</h3>
+            <p>Capture full scrollable pages, viewport-only frames, or targeted CSS selectors with custom filenames.</p>
+          </article>
+          <article class="card">
+            <h3>Deterministic Visuals</h3>
+            <p>Disables CSS animations by default, supports <code>colorScheme</code> (<code>light</code> / <code>dark</code>), <code>mask</code> locators, and <code>hideSelectors</code>.</p>
+          </article>
+          <article class="card">
+            <h3>Auth &amp; Local Dev</h3>
+            <p>Supports Playwright <code>storageState</code>, custom HTTP headers, cookies, HTTP credentials, and <code>ignoreHTTPSErrors</code>.</p>
+          </article>
+          <article class="card">
+            <h3>Manifest &amp; Retries</h3>
+            <p>Configurable concurrency pool, automatic retries, and a machine-readable <code>manifest.json</code> for CI pipelines.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture" class="section section-muted">
+      <div class="container">
+        <div class="section-header">
+          <h2>4-Stage Pipeline</h2>
+          <p>From a single base URL or explicit target list to organized screenshots and a JSON manifest.</p>
+        </div>
+        <img class="arch-img" src="../assets/architecture.jpg" alt="screencap 4-stage pipeline: Input, Discover, Capture, Output" />
+      </div>
+    </section>
+
+    <section id="benchmarks" class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2>Measured Benchmarks</h2>
+          <p>Tested live against <code>https://awesome-apps.amplify.app/</code> (26 pages) with Playwright 1.66.0 on Node.js v24.</p>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-label">Auto-Discovery</div>
+            <div class="metric-value">19.86 s</div>
+            <div class="metric-sub">26 pages found · 0 failures</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Concurrent (4x)</div>
+            <div class="metric-value">7.22 s</div>
+            <div class="metric-sub">278 ms/page · 3.46× faster</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Multi-Viewport</div>
+            <div class="metric-value">78 shots</div>
+            <div class="metric-sub">29.95 s total · 384 ms/shot</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Reliability</div>
+            <div class="metric-value">100%</div>
+            <div class="metric-sub">0 failed captures across runs</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Benchmark</th>
+                <th>Pages / Shots</th>
+                <th>Concurrency</th>
+                <th>Total Time</th>
+                <th>Avg Speed</th>
+                <th>Output Size</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Auto-Discovery (<code>crawl</code> + <code>sitemap</code>)</td>
+                <td>26 pages</td>
+                <td>1</td>
+                <td>19.86 s</td>
+                <td>764 ms/page</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td>Desktop Capture (Sequential)</td>
+                <td>26 shots (1440×900)</td>
+                <td>1</td>
+                <td>24.99 s</td>
+                <td>961 ms/page</td>
+                <td>8.75 MB</td>
+              </tr>
+              <tr>
+                <td>Desktop Capture (Concurrent)</td>
+                <td>26 shots (1440×900)</td>
+                <td>4</td>
+                <td><strong>7.22 s</strong></td>
+                <td><strong>278 ms/page</strong></td>
+                <td>8.73 MB</td>
+              </tr>
+              <tr>
+                <td>Multi-Viewport (<code>desktop</code>, <code>tablet</code>, <code>mobile</code>)</td>
+                <td>78 shots</td>
+                <td>4</td>
+                <td>29.95 s</td>
+                <td>384 ms/shot</td>
+                <td>58.20 MB</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="usage" class="section section-muted">
+      <div class="container">
+        <div class="section-header">
+          <h2>Quick Start</h2>
+          <p>Use <code>screencap</code> from the command line or import it into your TypeScript/Node.js test suite.</p>
+        </div>
+        <div class="tabs">
+          <button class="tab-btn active" type="button" onclick="showTab('cli', this)">CLI</button>
+          <button class="tab-btn" type="button" onclick="showTab('api', this)">TypeScript API</button>
+        </div>
+        <pre id="code-cli"># Auto-discover all pages and capture desktop + mobile screenshots
+npx screencap --url https://awesome-apps.amplify.app/ --viewports desktop,mobile --out ./screenshots
+
+# Explicit pages, dark mode, element selector, and auth header
+npx screencap --url http://localhost:3000 --pages /,/pricing --selector "#hero" --color-scheme dark --header "Authorization: Bearer token"</pre>
+        <pre id="code-api" style="display:none;">import { screencap } from 'screencap';
+
+const result = await screencap({
+  baseUrl: 'https://awesome-apps.amplify.app/',
+  discover: { crawl: true, sitemap: true, maxPages: 50 },
+  viewports: ['desktop', 'tablet', 'mobile'],
+  colorScheme: 'dark',
+  concurrency: 4,
+  outDir: './screenshots',
+});
+
+console.log(`Captured ${result.screenshots.length} screenshots in ${result.totalDurationMs}ms`);</pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <div>
+        <strong>screencap</strong> by <a href="https://logismikolabs.github.io/">Logismiko Labs</a> · MIT License
+      </div>
+      <div>
+        <a href="https://github.com/logismikolabs/screencap">GitHub</a> ·
+        <a href="https://github.com/logismikolabs/screencap/releases">Releases</a> ·
+        <a href="mailto:logismikolabs@gmail.com">logismikolabs@gmail.com</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    function copyInstall() {
+      const text = document.getElementById('install-cmd').textContent;
+      navigator.clipboard?.writeText(text);
+      const btn = document.querySelector('.copy-btn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
+    }
+    function showTab(tab, el) {
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('code-cli').style.display = tab === 'cli' ? 'block' : 'none';
+      document.getElementById('code-api').style.display = tab === 'api' ? 'block' : 'none';
+    }
+  </script>
+</body>
+</html>
