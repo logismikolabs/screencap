@@ -124,6 +124,12 @@ export interface PageTarget {
   waitForSelector?: string;
   /** Additional delay in ms after load before capturing. */
   waitForTimeout?: number;
+  /** Browser script run before navigation (e.g. seed localStorage state). */
+  initScript?: string;
+  /** Assert this text is visibly present before capturing; the capture fails otherwise. */
+  markerText?: string;
+  /** Exact output filename (basename only, e.g. "study-light.png"). Overrides generated naming. */
+  filename?: string;
 }
 
 export type CaptureInput = string | PageTarget;
@@ -195,6 +201,21 @@ export interface ScreencapOptions {
   writeManifest?: boolean;
   /** Optional progress callback. */
   onProgress?: (event: ProgressEvent) => void;
+  /**
+   * Browser script run before navigation on every page, or a factory
+   * returning one per target (e.g. per-page seed exceptions). A target's own
+   * `initScript` takes precedence over this option.
+   */
+  initScript?: string | ((target: PageTarget & { url: string }) => string | undefined);
+  /** Frozen clock instant (ISO string or epoch ms) installed before navigation. */
+  frozenTime?: string | number;
+  /**
+   * Capture viewport screenshots only after two consecutive frames are
+   * identical (bounded retries), so late hydration does not land in the image.
+   */
+  stableFrames?: boolean;
+  /** Fail a capture when the page raises an uncaught error (default: false). */
+  failOnPageError?: boolean;
 }
 
 /**
