@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="./assets/social-preview.jpg" alt="screencap by Logismiko Labs — Full-app screenshot capture & auto-discovery" width="100%" />
+  <img src="./assets/social-preview.jpg" alt="screencap by Logismiko Labs: Full-app screenshot capture & auto-discovery" width="100%" />
 </p>
 
 # screencap
 
-> Automated full-app screenshot capture for web apps — auto-discover pages via link crawling & sitemaps or supply your own list, across any viewport.
+> Automated full-app screenshot capture for web apps: auto-discover pages via link crawling & sitemaps or supply your own list, across any viewport.
 
 <p align="center">
   <img src="https://img.shields.io/badge/TypeScript-7.0-3178C6?logo=typescript&logoColor=white" alt="TypeScript 7.0" />
@@ -26,13 +26,14 @@
 
 ## Features
 
-- **Hybrid Page Discovery** — Combines in-browser BFS link crawling (works on SPAs and JS-rendered navigation) with `sitemap.xml`, `<sitemapindex>`, and `robots.txt` `Sitemap:` directives.
-- **Explicit & Custom Targets** — Provide raw URLs, relative paths, `--pages-file`, or per-page `PageTarget` overrides (`name`, `selector`, `fullPage`, `waitForSelector`, `waitForTimeout`).
-- **Multi-Viewport Presets & Custom Sizes** — Built-in `desktop` (`1440×900`), `tablet` (`768×1024`), and `mobile` (`390×844`) presets with device scale factor and touch emulation, plus arbitrary `WxH` or `ViewportConfig` definitions.
-- **Full-Page & Element Capture** — Capture full scrollable pages, above-the-fold viewports, or targeted CSS selectors.
-- **Deterministic Visuals** — Disables CSS animations by default, supports `colorScheme` (`light` / `dark`), `mask` locators for dynamic regions, and `hideSelectors` for banners/widgets.
-- **Authentication Ready** — Supports Playwright `storageState` JSON files, custom HTTP headers, cookies, HTTP Basic/Digest credentials, and `ignoreHTTPSErrors` for local dev servers.
-- **Structured Output** — Writes collision-safe filenames and a machine-readable `manifest.json` summarizing every artifact, HTTP status, timing, and failure.
+- **Hybrid Page Discovery**: Combines in-browser BFS link crawling (works on SPAs and JS-rendered navigation) with `sitemap.xml`, `<sitemapindex>`, and `robots.txt` `Sitemap:` directives.
+- **Explicit & Custom Targets**: Provide raw URLs, relative paths, `--pages-file`, or per-page `PageTarget` overrides (`name`, `selector`, `fullPage`, `waitForSelector`, `waitForTimeout`).
+- **Multi-Viewport Presets & Custom Sizes**: Built-in `desktop` (`1440×900`), `tablet` (`768×1024`), and `mobile` (`390×844`) presets with device scale factor and touch emulation, plus arbitrary `WxH` or `ViewportConfig` definitions.
+- **Full-Page & Element Capture**: Capture full scrollable pages, above-the-fold viewports, or targeted CSS selectors.
+- **Deterministic Visuals**: Disables CSS animations by default, supports `colorScheme` (`light` / `dark`), `mask` locators for dynamic regions, and `hideSelectors` for banners/widgets.
+- **Seeded, Clock-Frozen, Stable Capture**: Per-page `initScript` seeds (for example `localStorage` state), a `frozenTime` clock, `markerText` visibility assertions, exact `filename` overrides, and optional stable-frame shooting for reproducible masters.
+- **Authentication Ready**: Supports Playwright `storageState` JSON files, custom HTTP headers, cookies, HTTP Basic/Digest credentials, and `ignoreHTTPSErrors` for local dev servers.
+- **Structured Output**: Writes collision-safe filenames and a machine-readable `manifest.json` summarizing every artifact, HTTP status, timing, and failure.
 
 ---
 
@@ -108,7 +109,7 @@ Measured against [`https://awesome-apps.amplify.app/`](https://awesome-apps.ampl
 
 | Benchmark | Pages / Shots | Concurrency | Total Time | Avg Speed | Output Size | Failures |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Auto-Discovery** (`crawl` + `sitemap`) | 26 pages | 1 | 19.86 s | 764 ms/page | — | 0 |
+| **Auto-Discovery** (`crawl` + `sitemap`) | 26 pages | 1 | 19.86 s | 764 ms/page |: | 0 |
 | **Desktop Capture (Sequential)** | 26 shots (`1440×900`) | 1 | 24.99 s | 961 ms/page | 8.75 MB | 0 |
 | **Desktop Capture (Concurrent)** | 26 shots (`1440×900`) | 4 | **7.22 s** | **278 ms/page** | 8.73 MB | 0 |
 | **Multi-Viewport** (`desktop`, `tablet`, `mobile`) | 78 shots | 4 | 29.95 s | 384 ms/shot | 58.20 MB | 0 |
@@ -141,6 +142,10 @@ Measured against [`https://awesome-apps.amplify.app/`](https://awesome-apps.ampl
 | `colorScheme` | `'light' \| 'dark' \| 'no-preference'` | `undefined` | Emulate `prefers-color-scheme`. |
 | `animations` | `'disabled' \| 'allow'` | `'disabled'` | Freeze CSS animations/transitions during capture. |
 | `mask` | `string[]` | `[]` | CSS selectors to mask during capture. |
+| `initScript` | `string \| ((target) => string \| undefined)` | `undefined` | Browser script run before navigation (per-page seeds); a target's own `initScript` takes precedence. |
+| `frozenTime` | `string \| number` | `undefined` | Freeze the page clock at this instant (ISO string or epoch ms) before navigation. |
+| `stableFrames` | `boolean` | `false` | Shoot viewport captures until two consecutive frames are identical (bounded), so late hydration does not land in the image. |
+| `failOnPageError` | `boolean` | `false` | Fail a capture when the page raises an uncaught error. |
 | `hideSelectors` | `string[]` | `[]` | CSS selectors hidden via `visibility: hidden !important`. |
 | `retries` | `number` | `0` | Retry count for failed page captures. |
 | `ignoreHTTPSErrors` | `boolean` | `false` | Ignore TLS certificate errors (useful for local dev servers). |
@@ -231,6 +236,10 @@ Options:
       --retries <n>             Retry attempts for failed captures (default: 0)
       --ignore-https-errors     Ignore HTTPS certificate errors
       --storage-state <path>    Path to Playwright storageState JSON file for auth
+      --seed-file <path>        Browser script file run before navigation (seeds state)
+      --frozen-time <iso>       Freeze the page clock at this ISO instant
+      --stable-frames           Shoot until two consecutive frames are identical
+      --fail-on-page-error      Fail captures whose page raises an uncaught error
       --header <Key:Value>      Extra HTTP header (repeatable)
       --headed                  Run browser in headed mode
   -h, --help                    Show this help message
@@ -282,7 +291,7 @@ MIT © [logismikolabs](https://github.com/logismikolabs)
 
 <p align="center">
   <a href="https://github.com/logismikolabs">
-    <img src="./assets/logismikolabs.jpg" alt="Logismiko Labs — Measured tools for shipping software." width="560" />
+    <img src="./assets/logismikolabs.jpg" alt="Logismiko Labs: Measured tools for shipping software." width="560" />
   </a>
 </p>
 <p align="center">
