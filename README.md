@@ -10,6 +10,7 @@
 ![Playwright](https://img.shields.io/badge/Playwright-1.66-2EAD33?logo=playwright&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A520-339933?logo=node.js&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+[![by logismikolabs](https://img.shields.io/badge/by-logismikolabs-0EA5E9?logo=github&logoColor=white)](https://github.com/logismikolabs)
 
 `screencap` is a fast, Playwright-powered TypeScript library and CLI for capturing screenshots across every page of a web application. Whether you need visual regression baselines, design review decks, documentation assets, or multi-viewport audits, `screencap` handles page discovery, authentication, concurrency, and deterministic rendering out of the box.
 
@@ -265,4 +266,15 @@ npm test            # Run unit & end-to-end tests with Vitest
 
 ## License
 
-MIT
+MIT © [logismikolabs](https://github.com/logismikolabs)
+
+---
+
+<p align="center">
+  <a href="https://github.com/logismikolabs">
+    <img src="./assets/logismikolabs.jpg" alt="logismikolabs — Open Source Developer Tools" width="480" />
+  </a>
+</p>
+<p align="center">
+  Built and maintained by <a href="https://github.com/logismikolabs"><strong>logismikolabs</strong></a> · <a href="mailto:logismikolabs@gmail.com">logismikolabs@gmail.com</a>
+</p>
