@@ -43,6 +43,10 @@ Options:
       --retries <n>             Retry attempts for failed captures (default: 0)
       --ignore-https-errors     Ignore HTTPS certificate errors
       --storage-state <path>    Path to Playwright storageState JSON file for auth
+      --seed-file <path>        Browser script file run before navigation (seeds state)
+      --frozen-time <iso>       Freeze the page clock at this ISO instant
+      --stable-frames           Shoot until two consecutive frames are identical
+      --fail-on-page-error      Fail captures whose page raises an uncaught error
       --header <Key:Value>      Extra HTTP header (repeatable)
       --headed                  Run browser in headed mode
   -h, --help                    Show this help message
@@ -115,6 +119,10 @@ export async function parseCliArgs(argv: string[]): Promise<{
       retries: { type: 'string' },
       'ignore-https-errors': { type: 'boolean' },
       'storage-state': { type: 'string' },
+      'seed-file': { type: 'string' },
+      'frozen-time': { type: 'string' },
+      'stable-frames': { type: 'boolean' },
+      'fail-on-page-error': { type: 'boolean' },
       header: { type: 'string', multiple: true },
       headed: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
@@ -234,6 +242,10 @@ export async function parseCliArgs(argv: string[]): Promise<{
       ? values['full-page']
       : undefined;
 
+  const seedScript = values['seed-file']
+    ? await readFile(path.resolve(values['seed-file']), 'utf8')
+    : undefined;
+
   const options: ScreencapOptions = {
     baseUrl: values.url,
     pages,
@@ -260,6 +272,10 @@ export async function parseCliArgs(argv: string[]): Promise<{
     retries,
     ignoreHTTPSErrors: values['ignore-https-errors'],
     headless: values.headed ? false : true,
+    initScript: seedScript,
+    frozenTime: values['frozen-time'],
+    stableFrames: values['stable-frames'] ? true : undefined,
+    failOnPageError: values['fail-on-page-error'] ? true : undefined,
     auth:
       values['storage-state'] || Object.keys(headers).length > 0
         ? {
