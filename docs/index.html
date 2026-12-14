@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>screencap — Full-App Screenshot Capture &amp; Auto-Discovery | Logismiko Labs</title>
+  <title>screencap: Full-App Screenshot Capture &amp; Auto-Discovery | Logismiko Labs</title>
   <meta name="description" content="Playwright-powered TypeScript library and CLI to auto-discover pages and capture screenshots across desktop, tablet, and mobile viewports." />
   <meta name="author" content="Logismiko Labs" />
   <meta name="theme-color" content="#0b1220" />
@@ -11,14 +11,14 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="screencap — Logismiko Labs" />
-  <meta property="og:title" content="screencap — Full-App Screenshot Capture &amp; Auto-Discovery" />
+  <meta property="og:site_name" content="screencap: Logismiko Labs" />
+  <meta property="og:title" content="screencap: Full-App Screenshot Capture &amp; Auto-Discovery" />
   <meta property="og:description" content="Playwright-powered TypeScript library and CLI to auto-discover pages via link crawling, sitemap.xml, and robots.txt and capture screenshots across any viewport." />
   <meta property="og:url" content="https://logismikolabs.github.io/screencap/" />
   <meta property="og:image" content="https://logismikolabs.github.io/screencap/assets/social-preview.jpg" />
 
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="screencap — Full-App Screenshot Capture &amp; Auto-Discovery" />
+  <meta name="twitter:title" content="screencap: Full-App Screenshot Capture &amp; Auto-Discovery" />
   <meta name="twitter:description" content="Playwright-powered TypeScript library and CLI to auto-discover pages and capture screenshots across desktop, tablet, and mobile viewports." />
   <meta name="twitter:image" content="https://logismikolabs.github.io/screencap/assets/social-preview.jpg" />
   <link rel="stylesheet" href="./styles.css" />
@@ -30,7 +30,7 @@
       <a class="brand" href="#">
         <img src="./favicon.svg" alt="" width="26" height="26" />
         <span>screencap</span>
-        <span class="brand-pill">v0.1.0</span>
+        <span class="brand-pill">v0.3.0</span>
       </a>
       <nav class="nav-links">
         <a href="#features">Features</a>
@@ -51,15 +51,15 @@
           <h1>Capture every page of your web app, automatically.</h1>
           <p class="lead">
             A Playwright-powered TypeScript library &amp; CLI that discovers routes via in-browser link crawling,
-            <code>sitemap.xml</code>, and <code>robots.txt</code>—or captures your explicit page list across any viewport.
+            <code>sitemap.xml</code>, and <code>robots.txt</code>, or captures your explicit page list across any viewport.
           </p>
           <div class="cta-row">
             <a class="btn btn-primary" href="#usage">Quick Start</a>
-            <a class="btn btn-ghost" href="https://github.com/logismikolabs/screencap/releases/tag/v0.1.0">Download v0.1.0</a>
+            <a class="btn btn-ghost" href="https://github.com/logismikolabs/screencap/releases/tag/v0.3.0">Download v0.3.0</a>
             <a class="btn btn-ghost" href="https://github.com/logismikolabs/screencap">View Source</a>
           </div>
           <div class="install-box">
-            <code id="install-cmd">npm install https://github.com/logismikolabs/screencap/releases/download/v0.1.0/screencap-0.1.0.tgz</code>
+            <code id="install-cmd">npm install https://github.com/logismikolabs/screencap/releases/download/v0.3.0/screencap-0.3.0.tgz</code>
             <button class="copy-btn" type="button" onclick="copyInstall()">Copy</button>
           </div>
         </div>
@@ -93,6 +93,14 @@
             <p>Disables CSS animations by default, supports <code>colorScheme</code> (<code>light</code> / <code>dark</code>), <code>mask</code> locators, and <code>hideSelectors</code>.</p>
           </article>
           <article class="card">
+            <h3>Seeded, Clock-Frozen Capture</h3>
+            <p>Per-page <code>initScript</code> seeds, a <code>frozenTime</code> clock, <code>markerText</code> assertions, exact <code>filename</code> overrides, and <code>stableFrames</code> shooting until two consecutive frames match, for reproducible masters.</p>
+          </article>
+          <article class="card">
+            <h3>Isolated Contexts &amp; Page Errors</h3>
+            <p>Capture each target in a fresh browser context with <code>isolateContext</code>, and fail captures that raise uncaught page errors, with <code>ignorePageErrors</code> filters for known noise.</p>
+          </article>
+          <article class="card">
             <h3>Auth &amp; Local Dev</h3>
             <p>Supports Playwright <code>storageState</code>, custom HTTP headers, cookies, HTTP credentials, and <code>ignoreHTTPSErrors</code>.</p>
           </article>
@@ -118,23 +126,23 @@
       <div class="container">
         <div class="section-header">
           <h2>Measured Benchmarks</h2>
-          <p>Tested live against <code>https://awesome-apps.amplify.app/</code> (26 pages) with Playwright 1.66.0 on Node.js v24.</p>
+          <p>Tested live against <code>https://awesome-apps.amplify.app/</code> (26 pages) with screencap v0.3.0, Playwright 1.66.0, on Node.js v24.</p>
         </div>
         <div class="metrics-grid">
           <div class="metric-card">
             <div class="metric-label">Auto-Discovery</div>
-            <div class="metric-value">19.86 s</div>
+            <div class="metric-value">6.39 s</div>
             <div class="metric-sub">26 pages found · 0 failures</div>
           </div>
           <div class="metric-card">
             <div class="metric-label">Concurrent (4x)</div>
-            <div class="metric-value">7.22 s</div>
-            <div class="metric-sub">278 ms/page · 3.46× faster</div>
+            <div class="metric-value">7.69 s</div>
+            <div class="metric-sub">296 ms/page · 3.04x faster</div>
           </div>
           <div class="metric-card">
             <div class="metric-label">Multi-Viewport</div>
             <div class="metric-value">78 shots</div>
-            <div class="metric-sub">29.95 s total · 384 ms/shot</div>
+            <div class="metric-sub">29.65 s total · 380 ms/shot</div>
           </div>
           <div class="metric-card">
             <div class="metric-label">Reliability</div>
@@ -159,33 +167,33 @@
                 <td>Auto-Discovery (<code>crawl</code> + <code>sitemap</code>)</td>
                 <td>26 pages</td>
                 <td>1</td>
-                <td>19.86 s</td>
-                <td>764 ms/page</td>
-                <td>—</td>
+                <td>6.39 s</td>
+                <td>246 ms/page</td>
+                <td>n/a</td>
               </tr>
               <tr>
                 <td>Desktop Capture (Sequential)</td>
                 <td>26 shots (1440×900)</td>
                 <td>1</td>
-                <td>24.99 s</td>
-                <td>961 ms/page</td>
-                <td>8.75 MB</td>
+                <td>23.35 s</td>
+                <td>898 ms/page</td>
+                <td>8.76 MB</td>
               </tr>
               <tr>
                 <td>Desktop Capture (Concurrent)</td>
                 <td>26 shots (1440×900)</td>
                 <td>4</td>
-                <td><strong>7.22 s</strong></td>
-                <td><strong>278 ms/page</strong></td>
-                <td>8.73 MB</td>
+                <td><strong>7.69 s</strong></td>
+                <td><strong>296 ms/page</strong></td>
+                <td>8.85 MB</td>
               </tr>
               <tr>
                 <td>Multi-Viewport (<code>desktop</code>, <code>tablet</code>, <code>mobile</code>)</td>
                 <td>78 shots</td>
                 <td>4</td>
-                <td>29.95 s</td>
-                <td>384 ms/shot</td>
-                <td>58.20 MB</td>
+                <td>29.65 s</td>
+                <td>380 ms/shot</td>
+                <td>58.34 MB</td>
               </tr>
             </tbody>
           </table>

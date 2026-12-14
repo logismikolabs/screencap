@@ -31,7 +31,7 @@
 - **Multi-Viewport Presets & Custom Sizes**: Built-in `desktop` (`1440×900`), `tablet` (`768×1024`), and `mobile` (`390×844`) presets with device scale factor and touch emulation, plus arbitrary `WxH` or `ViewportConfig` definitions.
 - **Full-Page & Element Capture**: Capture full scrollable pages, above-the-fold viewports, or targeted CSS selectors.
 - **Deterministic Visuals**: Disables CSS animations by default, supports `colorScheme` (`light` / `dark`), `mask` locators for dynamic regions, and `hideSelectors` for banners/widgets.
-- **Seeded, Clock-Frozen, Stable Capture**: Per-page `initScript` seeds (for example `localStorage` state), a `frozenTime` clock, `markerText` visibility assertions, exact `filename` overrides, and optional stable-frame shooting for reproducible masters.
+- **Seeded, Clock-Frozen, Stable Capture**: Per-page `initScript` seeds (for example `localStorage` state), a `frozenTime` clock, `markerText` visibility assertions, exact `filename` overrides, optional stable-frame shooting for reproducible masters, and per-target `isolateContext` for fresh-context captures.
 - **Authentication Ready**: Supports Playwright `storageState` JSON files, custom HTTP headers, cookies, HTTP Basic/Digest credentials, and `ignoreHTTPSErrors` for local dev servers.
 - **Structured Output**: Writes collision-safe filenames and a machine-readable `manifest.json` summarizing every artifact, HTTP status, timing, and failure.
 
@@ -50,7 +50,7 @@
 Install directly from the latest GitHub Release (no npm registry or auth required):
 
 ```bash
-npm install https://github.com/logismikolabs/screencap/releases/download/v0.1.0/screencap-0.1.0.tgz
+npm install https://github.com/logismikolabs/screencap/releases/download/v0.3.0/screencap-0.3.0.tgz
 npx playwright install chromium
 ```
 
@@ -105,16 +105,16 @@ console.log(`Manifest written to ${result.manifestPath}`);
 
 ## Benchmarks
 
-Measured against [`https://awesome-apps.amplify.app/`](https://awesome-apps.amplify.app/) (26 live pages) using `screencap` v0.1.0 with Playwright `1.66.0` (Chromium headless) on Node.js `v24.22.3` (Windows):
+Measured against [`https://awesome-apps.amplify.app/`](https://awesome-apps.amplify.app/) (26 live pages) using `screencap` v0.3.0 with Playwright `1.66.0` (Chromium headless) on Node.js `v24.22.3` (Windows):
 
 | Benchmark | Pages / Shots | Concurrency | Total Time | Avg Speed | Output Size | Failures |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Auto-Discovery** (`crawl` + `sitemap`) | 26 pages | 1 | 19.86 s | 764 ms/page |: | 0 |
-| **Desktop Capture (Sequential)** | 26 shots (`1440×900`) | 1 | 24.99 s | 961 ms/page | 8.75 MB | 0 |
-| **Desktop Capture (Concurrent)** | 26 shots (`1440×900`) | 4 | **7.22 s** | **278 ms/page** | 8.73 MB | 0 |
-| **Multi-Viewport** (`desktop`, `tablet`, `mobile`) | 78 shots | 4 | 29.95 s | 384 ms/shot | 58.20 MB | 0 |
+| **Auto-Discovery** (`crawl` + `sitemap`) | 26 pages | 1 | 6.39 s | 246 ms/page | n/a | 0 |
+| **Desktop Capture (Sequential)** | 26 shots (`1440×900`) | 1 | 23.35 s | 898 ms/page | 8.76 MB | 0 |
+| **Desktop Capture (Concurrent)** | 26 shots (`1440×900`) | 4 | **7.69 s** | **296 ms/page** | 8.85 MB | 0 |
+| **Multi-Viewport** (`desktop`, `tablet`, `mobile`) | 78 shots | 4 | 29.65 s | 380 ms/shot | 58.34 MB | 0 |
 
-- Increasing `concurrency` from `1` to `4` reduced 26-page desktop capture time from **24.99 s** to **7.22 s** (**3.46× speedup**).
+- Increasing `concurrency` from `1` to `4` reduced 26-page desktop capture time from **23.35 s** to **7.69 s** (**3.04x speedup**).
 - Discovery skips heavy `image`, `media`, and `font` assets and filters non-HTML responses (`content-type`), keeping crawl overhead low while still executing client-side routing.
 
 ---
@@ -174,6 +174,8 @@ const urls = await discoverPages({
   exclude: ['**/delete-account'],
 });
 ```
+
+Also exported: `crawlPages`, `fetchSitemapUrls`, `parseSitemapXml`, `parseRobotsSitemaps`, `VIEWPORT_PRESETS`, and URL helpers (`normalizeUrl`, `isSameOrigin`, `matchesUrlFilters`, `isLikelyAssetUrl`, `buildScreenshotFilename`, `resolveViewports`).
 
 ### Authentication & Dynamic Content Example
 
@@ -284,6 +286,10 @@ npm run typecheck   # Type-check with TypeScript
 npm run build       # Compile ESM + .d.ts declarations to dist/
 npm test            # Run unit & end-to-end tests with Vitest
 ```
+
+## Changelog
+
+See [CHANGELOG.md](./CHANGELOG.md) for release history (v0.1.0 through v0.3.0).
 
 ## License
 
