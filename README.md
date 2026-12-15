@@ -12,9 +12,12 @@
   <img src="https://img.shields.io/badge/Node.js-%E2%89%A520-339933?logo=node.js&logoColor=white" alt="Node.js >= 20" />
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-0D9488" alt="License: MIT" /></a>
   <a href="https://github.com/logismikolabs"><img src="https://img.shields.io/badge/by-Logismiko_Labs-0B1220?logo=github&logoColor=2DD4BF" alt="by Logismiko Labs" /></a>
+  <a href="https://github.com/logismikolabs/screencap/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/logismikolabs/screencap/ci.yml?branch=main" alt="CI" /></a>
+  <a href="https://github.com/logismikolabs/screencap/releases"><img src="https://img.shields.io/github/v/release/logismikolabs/screencap" alt="Latest release" /></a>
 </p>
 
 <p align="center">
+  <a href="https://logismikolabs.github.io/screencap/"><img src="https://img.shields.io/badge/Documentation-334155?style=for-the-badge" alt="Documentation" /></a>
   <a href="#quick-start"><img src="https://img.shields.io/badge/Quick_Start-0F766E?style=for-the-badge" alt="Quick Start" /></a>
   <a href="#benchmarks"><img src="https://img.shields.io/badge/Benchmarks-334155?style=for-the-badge" alt="Benchmarks" /></a>
   <a href="#cli-reference"><img src="https://img.shields.io/badge/CLI_Reference-334155?style=for-the-badge" alt="CLI Reference" /></a>
@@ -278,6 +281,12 @@ Each run saves screenshots named `<slug>--<viewport>.<ext>` (for example `index-
 ```
 
 ---
+
+## Ecosystem
+
+- [screencheck](https://github.com/logismikolabs/screencheck): visual QA and consistency review built on screencap captures, with local heuristics, baseline diffing, and Vision LLM review.
+- [pngtool](https://github.com/logismikolabs/pngtool): zero-dependency PNG primitives (decode, dHash, diffing, tiling) extracted from screencheck for screenshot pipelines.
+- Benchmark write-up: [26 pages in 7.69 seconds](https://logismikolabs.github.io/writing/26-pages-in-7-69-seconds.html) covers the method behind the Benchmarks section above.
 
 ## Development
 
