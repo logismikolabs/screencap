@@ -4,12 +4,12 @@
 
 - Repository: https://github.com/logismikolabs/screencap
 - Documentation: https://logismikolabs.github.io/screencap/
-- Latest Release: https://github.com/logismikolabs/screencap/releases/tag/v0.3.0
+- Latest Release: https://github.com/logismikolabs/screencap/releases/tag/v0.1.0
 - Maintainer: Logismiko Labs (https://logismikolabs.github.io/)
 
 ## Install
 
-npm install https://github.com/logismikolabs/screencap/releases/download/v0.3.0/screencap-0.3.0.tgz
+npm install https://github.com/logismikolabs/screencap/releases/download/v0.1.0/screencap-0.1.0.tgz
 npx playwright install chromium
 
 ## Quick CLI Usage

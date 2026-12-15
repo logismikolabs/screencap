@@ -50,7 +50,7 @@
 Install directly from the latest GitHub Release (no npm registry or auth required):
 
 ```bash
-npm install https://github.com/logismikolabs/screencap/releases/download/v0.3.0/screencap-0.3.0.tgz
+npm install https://github.com/logismikolabs/screencap/releases/download/v0.1.0/screencap-0.1.0.tgz
 npx playwright install chromium
 ```
 
@@ -105,7 +105,7 @@ console.log(`Manifest written to ${result.manifestPath}`);
 
 ## Benchmarks
 
-Measured against [`https://awesome-apps.amplify.app/`](https://awesome-apps.amplify.app/) (26 live pages) using `screencap` v0.3.0 with Playwright `1.66.0` (Chromium headless) on Node.js `v24.22.3` (Windows):
+Measured against [`https://awesome-apps.amplify.app/`](https://awesome-apps.amplify.app/) (26 live pages) using `screencap` v0.1.0 with Playwright `1.66.0` (Chromium headless) on Node.js `v24.22.3` (Windows):
 
 | Benchmark | Pages / Shots | Concurrency | Total Time | Avg Speed | Output Size | Failures |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -289,7 +289,7 @@ npm test            # Run unit & end-to-end tests with Vitest
 
 ## Changelog
 
-See [CHANGELOG.md](./CHANGELOG.md) for release history (v0.1.0 through v0.3.0).
+See [CHANGELOG.md](./CHANGELOG.md) for release history.
 
 ## License
 
