@@ -195,7 +195,7 @@ export function resolveViewports(
           `Unknown viewport preset "${vp}". Valid presets: ${Object.keys(VIEWPORT_PRESETS).join(', ')}.`,
         );
       }
-      return preset;
+      return { ...preset };
     }
     if (!Number.isFinite(vp.width) || vp.width <= 0 || !Number.isFinite(vp.height) || vp.height <= 0) {
       throw new Error(`Invalid viewport "${vp.name}": width and height must be positive numbers.`);

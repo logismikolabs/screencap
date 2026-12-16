@@ -7,10 +7,29 @@ import { screencap } from '../src/index.js';
 
 let server: Server;
 let baseUrl: string;
+let leakServer: Server;
+let leakBaseUrl: string;
+const leakAuthHeaders: string[] = [];
 let tempRoot: string;
 
 beforeAll(async () => {
   tempRoot = await mkdtemp(path.join(os.tmpdir(), 'screencap-test-'));
+
+  leakServer = createServer((req, res) => {
+    const auth = req.headers['x-test-auth'];
+    if (typeof auth === 'string') leakAuthHeaders.push(auth);
+    res.writeHead(200, { 'Content-Type': 'image/gif' });
+    res.end(Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64'));
+  });
+  await new Promise<void>((resolve) => {
+    leakServer.listen(0, '127.0.0.1', () => {
+      const addr = leakServer.address();
+      if (addr && typeof addr === 'object') {
+        leakBaseUrl = `http://127.0.0.1:${addr.port}`;
+      }
+      resolve();
+    });
+  });
 
   server = createServer((req, res) => {
     const reqPath = (req.url || '/').split('?')[0];
@@ -101,6 +120,11 @@ beforeAll(async () => {
               localStorage.getItem('seed-key') ?? 'no-seed';
           </script>
         </body></html>`,
+      '/leak': `
+        <html><body>
+          <h1>Leak test</h1>
+          <img src="__LEAK_BASE__/pixel.gif" alt="" width="1" height="1">
+        </body></html>`,
       '/pageerror': `
         <html><body>
           <h1>Boom page</h1>
@@ -116,7 +140,7 @@ beforeAll(async () => {
     }
 
     res.writeHead(200, { 'Content-Type': 'text/html' });
-    res.end(html);
+    res.end(html.replace('__LEAK_BASE__', leakBaseUrl));
   });
 
   await new Promise<void>((resolve) => {
@@ -131,6 +155,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  await new Promise<void>((resolve) => leakServer.close(() => resolve()));
   await new Promise<void>((resolve) => server.close(() => resolve()));
   await rm(tempRoot, { recursive: true, force: true });
 });
@@ -213,6 +238,23 @@ describe('screencap end-to-end', () => {
     const protectedShot = result.screenshots.find((s) => s.url === `${baseUrl}/protected`);
     expect(protectedShot).toBeDefined();
     expect(protectedShot!.httpStatus).toBe(200);
+  }, 30000);
+
+  it('does not send auth headers to cross-origin subresource requests', async () => {
+    const outDir = path.join(tempRoot, 'auth-origin-scope');
+    leakAuthHeaders.length = 0;
+
+    const result = await screencap({
+      baseUrl,
+      discover: false,
+      pages: ['/leak'],
+      auth: { headers: { 'x-test-auth': 'secret-token' } },
+      waitUntil: 'networkidle',
+      outDir,
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(leakAuthHeaders).toEqual([]);
   }, 30000);
 
   it('supports per-page init scripts, frozen clock, markers, stable frames, exact filenames, and page-error failures', async () => {

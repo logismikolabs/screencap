@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { chromium, type Page } from 'playwright';
+import { chromium, type BrowserContext, type Page } from 'playwright';
 import { createBrowserContext } from './browser.js';
 import { discoverPages } from './discover.js';
 import type {
@@ -10,6 +10,7 @@ import type {
   CaptureResult,
   DiscoverOptions,
   PageTarget,
+  ProgressEvent,
   ScreencapOptions,
   ScreenshotArtifact,
 } from './types.js';
@@ -19,10 +20,32 @@ interface ResolvedTarget extends PageTarget {
   url: string;
 }
 
+const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
+
+function resolveTargetFilename(name: string): string {
+  const base = path.basename(name.trim());
+  const stem = base.split('.')[0];
+  if (
+    !base ||
+    base === '.' ||
+    base === '..' ||
+    base.toLowerCase() === 'manifest.json' ||
+    WINDOWS_RESERVED.test(stem)
+  ) {
+    throw new Error(`Invalid target filename: ${name}`);
+  }
+  return base;
+}
+
 async function applyHideSelectors(page: Page, selectors: string[]): Promise<void> {
   if (selectors.length === 0) return;
-  const css = selectors.map((sel) => `${sel} { visibility: hidden !important; }`).join('\n');
-  await page.addStyleTag({ content: css });
+  await page.evaluate((sels) => {
+    for (const sel of sels) {
+      document.querySelectorAll(sel).forEach((el) => {
+        (el as HTMLElement).style.setProperty('visibility', 'hidden', 'important');
+      });
+    }
+  }, selectors);
 }
 
 function toPageTarget(input: CaptureInput, baseUrl?: string): ResolvedTarget {
@@ -37,6 +60,7 @@ function toPageTarget(input: CaptureInput, baseUrl?: string): ResolvedTarget {
   return {
     ...rawObj,
     url: normalized,
+    ...(rawObj.filename ? { filename: resolveTargetFilename(rawObj.filename) } : {}),
   };
 }
 
@@ -113,6 +137,9 @@ export async function screencap(options: ScreencapOptions): Promise<CaptureResul
   if (discoverConfig && !discoverConfig.baseUrl) {
     throw new Error('`baseUrl` is required when `discover` is enabled.');
   }
+  if (frozenTime !== undefined && Number.isNaN(new Date(frozenTime).getTime())) {
+    throw new Error(`Invalid frozenTime: ${String(frozenTime)}`);
+  }
 
   const viewports = resolveViewports(rawViewports);
   const resolvedOutDir = path.resolve(outDir);
@@ -122,12 +149,29 @@ export async function screencap(options: ScreencapOptions): Promise<CaptureResul
   const screenshots: ScreenshotArtifact[] = [];
   const failures: CaptureFailure[] = [];
   let discoveredUrls: string[] = [];
+  const emitProgress = (event: ProgressEvent): void => {
+    try {
+      onProgress?.(event);
+    } catch {
+      // Progress callbacks must not abort capture.
+    }
+  };
+  const authOriginSet = new Set<string>();
+  const addAuthOrigin = (value: string): void => {
+    try {
+      authOriginSet.add(new URL(value).origin);
+    } catch {
+      // Ignore malformed URLs; validation happens later.
+    }
+  };
 
   try {
     if (discoverConfig) {
+      addAuthOrigin(discoverConfig.baseUrl);
       const discoveryContext = await createBrowserContext(browser, auth, {
         colorScheme,
         ignoreHTTPSErrors,
+        authOrigins: [discoverConfig.baseUrl],
       });
       try {
         discoveredUrls = await discoverPages({
@@ -155,15 +199,26 @@ export async function screencap(options: ScreencapOptions): Promise<CaptureResul
     }
 
     const targets = Array.from(targetMap.values());
+    if (baseUrl) addAuthOrigin(baseUrl);
+    for (const target of targets) addAuthOrigin(target.url);
+    const authOrigins = Array.from(authOriginSet);
     const totalTasks = targets.length * viewports.length;
     let completedTasks = 0;
     const usedFilenames = new Set<string>();
 
     for (const vp of viewports) {
+      const plannedPaths = targets.map((target) => {
+        const filename = target.filename
+          ? target.filename
+          : buildScreenshotFilename(target.url, vp.name, format, target.name);
+        return uniquePath(resolvedOutDir, filename, usedFilenames);
+      });
+
       const context = await createBrowserContext(browser, auth, {
         viewport: vp,
         colorScheme,
         ignoreHTTPSErrors,
+        authOrigins,
       });
       try {
         let nextIndex = 0;
@@ -176,6 +231,7 @@ export async function screencap(options: ScreencapOptions): Promise<CaptureResul
             if (idx >= targets.length) break;
 
             const target = targets[idx];
+            const filePath = plannedPaths[idx];
             const taskStart = Date.now();
             const targetSelector = target.selector ?? defaultSelector;
             const targetFullPage = targetSelector ? false : (target.fullPage ?? defaultFullPage);
@@ -187,19 +243,22 @@ export async function screencap(options: ScreencapOptions): Promise<CaptureResul
 
             for (let attempt = 0; attempt <= retries; attempt += 1) {
               const isolate = target.isolateContext ?? defaultIsolateContext;
-              const activeContext = isolate
-                ? await createBrowserContext(browser, auth, {
-                    viewport: vp,
-                    colorScheme,
-                    ignoreHTTPSErrors,
-                  })
-                : context;
-              const page = await activeContext.newPage();
-              page.setDefaultTimeout(timeout);
-              const pageErrors: string[] = [];
-              page.on('pageerror', (err) => pageErrors.push(err.message));
+              let activeContext: BrowserContext | null = null;
+              let page: Page | null = null;
 
               try {
+                activeContext = isolate
+                  ? await createBrowserContext(browser, auth, {
+                      viewport: vp,
+                      colorScheme,
+                      ignoreHTTPSErrors,
+                      authOrigins,
+                    })
+                  : context;
+                page = await activeContext.newPage();
+                page.setDefaultTimeout(timeout);
+                const pageErrors: string[] = [];
+                page.on('pageerror', (err) => pageErrors.push(err.message));
                 if (frozenTime !== undefined) {
                   // Playwright's clock controller needs a document first;
                   // navigate, then install. Some embedding environments
@@ -260,11 +319,7 @@ export async function screencap(options: ScreencapOptions): Promise<CaptureResul
                   throw new Error(`Uncaught page error(s): ${fatalPageErrors.join('; ')}`);
                 }
 
-                const filename = target.filename
-                  ? path.basename(target.filename)
-                  : buildScreenshotFilename(target.url, vp.name, format, target.name);
-                const filePath = uniquePath(resolvedOutDir, filename, usedFilenames);
-                const maskLocators = mask.map((sel) => page.locator(sel));
+                const maskLocators = mask.map((sel) => page!.locator(sel));
 
                 const screenshotOptions = {
                   path: filePath,
@@ -314,15 +369,27 @@ export async function screencap(options: ScreencapOptions): Promise<CaptureResul
               } catch (err) {
                 lastError = err;
               } finally {
-                await page.close();
-                if (activeContext !== context) await activeContext.close();
+                if (page) {
+                  try {
+                    await page.close();
+                  } catch {
+                    // Ignore close failures; the original error is more useful.
+                  }
+                }
+                if (activeContext && activeContext !== context) {
+                  try {
+                    await activeContext.close();
+                  } catch {
+                    // Ignore close failures.
+                  }
+                }
               }
             }
 
             if (captured) {
               screenshots.push(captured);
               completedTasks += 1;
-              onProgress?.({
+              emitProgress({
                 phase: 'capture',
                 completed: completedTasks,
                 total: totalTasks,
@@ -338,7 +405,7 @@ export async function screencap(options: ScreencapOptions): Promise<CaptureResul
                 error: message,
               });
               completedTasks += 1;
-              onProgress?.({
+              emitProgress({
                 phase: 'capture',
                 completed: completedTasks,
                 total: totalTasks,
@@ -359,6 +426,17 @@ export async function screencap(options: ScreencapOptions): Promise<CaptureResul
   } finally {
     await browser.close();
   }
+
+  screenshots.sort(
+    (a, b) =>
+      a.viewport.localeCompare(b.viewport) ||
+      a.url.localeCompare(b.url) ||
+      a.path.localeCompare(b.path),
+  );
+  failures.sort(
+    (a, b) =>
+      (a.viewport ?? '').localeCompare(b.viewport ?? '') || a.url.localeCompare(b.url),
+  );
 
   const totalDurationMs = Date.now() - startedAt;
   let manifestPath: string | undefined;

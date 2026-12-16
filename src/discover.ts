@@ -67,36 +67,112 @@ export function parseSitemapXml(xml: string): ParsedSitemap {
   return { urls, childSitemaps };
 }
 
+export function parseRobotsTxt(robotsTxt: string): {
+  sitemaps: string[];
+  disallow: string[];
+  allow: string[];
+} {
+  const sitemaps: string[] = [];
+  const disallow: string[] = [];
+  const allow: string[] = [];
+  let agents: string[] = [];
+  let inRules = false;
+  const appliesToUs = (): boolean =>
+    agents.some((a) => a === '*' || a.includes('screencap'));
+
+  for (const rawLine of robotsTxt.split(/\r?\n/)) {
+    const line = rawLine.replace(/#.*$/, '').trim();
+    if (!line) {
+      agents = [];
+      inRules = false;
+      continue;
+    }
+    const colon = line.indexOf(':');
+    if (colon === -1) continue;
+    const key = line.slice(0, colon).trim().toLowerCase();
+    const value = line.slice(colon + 1).trim();
+    if (key === 'user-agent') {
+      if (inRules) {
+        agents = [];
+        inRules = false;
+      }
+      agents.push(value.toLowerCase());
+    } else if (key === 'disallow' || key === 'allow') {
+      inRules = true;
+      if (!appliesToUs() || !value) continue;
+      if (key === 'disallow') disallow.push(value);
+      else allow.push(value);
+    } else if (key === 'sitemap' && value) {
+      sitemaps.push(value);
+    }
+  }
+  return { sitemaps, disallow, allow };
+}
+
+function robotsRuleMatches(path: string, rule: string): boolean {
+  let anchored = false;
+  let pattern = rule;
+  if (pattern.endsWith('$')) {
+    anchored = true;
+    pattern = pattern.slice(0, -1);
+  }
+  const regex = `^${pattern
+    .split('*')
+    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
+    .join('.*')}${anchored ? '$' : ''}`;
+  return new RegExp(regex).test(path);
+}
+
+export function isAllowedByRobots(
+  url: string,
+  rules: { disallow: string[]; allow: string[] },
+): boolean {
+  let path: string;
+  try {
+    const parsed = new URL(url);
+    path = `${parsed.pathname}${parsed.search}`;
+  } catch {
+    return false;
+  }
+  let bestLength = -1;
+  let allowed = true;
+  for (const rule of rules.allow) {
+    if (rule && robotsRuleMatches(path, rule) && rule.length > bestLength) {
+      bestLength = rule.length;
+      allowed = true;
+    }
+  }
+  for (const rule of rules.disallow) {
+    if (rule && robotsRuleMatches(path, rule) && rule.length >= bestLength) {
+      bestLength = rule.length;
+      allowed = false;
+    }
+  }
+  return allowed;
+}
+
 /**
  * Extract `Sitemap:` URLs from a `robots.txt` file.
  */
 export function parseRobotsSitemaps(robotsTxt: string): string[] {
-  const sitemaps: string[] = [];
-  for (const line of robotsTxt.split(/\r?\n/)) {
-    const match = line.match(/^\s*sitemap\s*:\s*(\S+)/i);
-    if (match?.[1]) {
-      sitemaps.push(match[1].trim());
-    }
-  }
-  return sitemaps;
+  return parseRobotsTxt(robotsTxt).sitemaps;
 }
 
-async function fetchRobotsSitemaps(
+async function fetchRobotsText(
   baseUrl: string,
   timeout: number,
   headers?: Record<string, string>,
-): Promise<string[]> {
+): Promise<string> {
   try {
     const robotsUrl = new URL('/robots.txt', baseUrl).toString();
     const response = await fetch(robotsUrl, {
       headers,
       signal: AbortSignal.timeout(timeout),
     });
-    if (!response.ok) return [];
-    const text = await response.text();
-    return parseRobotsSitemaps(text);
+    if (!response.ok) return '';
+    return await response.text();
   } catch {
-    return [];
+    return '';
   }
 }
 
@@ -117,7 +193,7 @@ export async function fetchSitemapUrls(
     stripQuery = false,
     stripHash = true,
     robotsTxt = true,
-    timeout = 15000,
+    timeout = 30000,
     headers,
   } = options;
 
@@ -130,7 +206,7 @@ export async function fetchSitemapUrls(
 
   const seedSitemaps = [rootSitemapUrl];
   if (robotsTxt) {
-    const fromRobots = await fetchRobotsSitemaps(baseUrl, timeout, headers);
+    const fromRobots = parseRobotsSitemaps(await fetchRobotsText(baseUrl, timeout, headers));
     for (const url of fromRobots) {
       const normalized = normalizeUrl(url, baseUrl, { stripQuery: false, stripHash: true });
       if (normalized && isSameOrigin(normalized, baseUrl)) {
@@ -199,6 +275,7 @@ export async function crawlPages(
   options: DiscoverOptions & {
     seedUrls?: string[];
     onProgress?: (event: ProgressEvent) => void;
+    robotsRules?: { disallow: string[]; allow: string[] };
   },
 ): Promise<string[]> {
   const {
@@ -219,6 +296,27 @@ export async function crawlPages(
     throw new Error(`Invalid baseUrl: ${baseUrl}`);
   }
 
+  const emitProgress = (event: ProgressEvent): void => {
+    try {
+      onProgress?.(event);
+    } catch {
+      // Progress callbacks must not abort discovery.
+    }
+  };
+
+  let robotsRules = options.robotsRules;
+  if (!robotsRules) {
+    try {
+      const robotsUrl = new URL('/robots.txt', startUrl).toString();
+      const response = await context.request.get(robotsUrl, { timeout });
+      if (response.ok()) {
+        robotsRules = parseRobotsTxt(await response.text());
+      }
+    } catch {
+      // No robots.txt or unreachable: crawl without restrictions.
+    }
+  }
+
   const visited = new Set<string>();
   const discovered = new Set<string>();
   const queue: Array<{ url: string; depth: number }> = [];
@@ -228,6 +326,7 @@ export async function crawlPages(
     const normalized = normalizeUrl(rawUrl, startUrl, { stripQuery, stripHash });
     if (!normalized) return;
     if (!isSameOrigin(normalized, startUrl)) return;
+    if (robotsRules && !isAllowedByRobots(normalized, robotsRules)) return;
     if (isLikelyAssetUrl(normalized)) return;
     if (!matchesUrlFilters(normalized, include, exclude)) return;
     if (discovered.has(normalized)) return;
@@ -250,7 +349,7 @@ export async function crawlPages(
     if (resourceType === 'image' || resourceType === 'media' || resourceType === 'font') {
       return route.abort();
     }
-    return route.continue();
+    return route.fallback();
   });
 
   try {
@@ -273,13 +372,11 @@ export async function crawlPages(
           !contentType.includes('text/html') &&
           !contentType.includes('application/xhtml+xml')
         ) {
-          if (next.url !== startUrl) {
-            discovered.delete(next.url);
-          }
+          discovered.delete(next.url);
           continue;
         }
 
-        onProgress?.({
+        emitProgress({
           phase: 'discover',
           completed: visited.size,
           total: discovered.size,
@@ -291,7 +388,7 @@ export async function crawlPages(
           const hrefs = await page.evaluate(() => {
             const anchors = Array.from(document.querySelectorAll('a[href]'));
             return anchors
-              .map((a) => (a as HTMLAnchorElement).getAttribute('href'))
+              .map((a) => (a as HTMLAnchorElement).href)
               .filter((href): href is string => Boolean(href));
           });
 
@@ -304,7 +401,7 @@ export async function crawlPages(
           }
         }
       } catch (err) {
-        onProgress?.({
+        emitProgress({
           phase: 'discover',
           completed: visited.size,
           total: discovered.size,
@@ -357,6 +454,9 @@ export async function discoverPages(
     onProgress?: (event: ProgressEvent) => void;
   };
 
+  const robotsContent = robotsTxt ? await fetchRobotsText(baseUrl, timeout, auth?.headers) : '';
+  const robotsRules = robotsTxt ? parseRobotsTxt(robotsContent) : undefined;
+
   const sitemapUrls = sitemap
     ? await fetchSitemapUrls(baseUrl, {
         maxPages,
@@ -372,8 +472,14 @@ export async function discoverPages(
 
   if (!crawl) {
     const startUrl = normalizeUrl(baseUrl, undefined, { stripQuery, stripHash });
-    const combined = new Set<string>(sitemapUrls);
-    if (startUrl && matchesUrlFilters(startUrl, include, exclude)) {
+    const combined = new Set<string>(
+      robotsRules ? sitemapUrls.filter((url) => isAllowedByRobots(url, robotsRules)) : sitemapUrls,
+    );
+    if (
+      startUrl &&
+      matchesUrlFilters(startUrl, include, exclude) &&
+      (!robotsRules || isAllowedByRobots(startUrl, robotsRules))
+    ) {
       combined.add(startUrl);
     }
     return Array.from(combined).slice(0, maxPages);
@@ -391,12 +497,16 @@ export async function discoverPages(
       timeout,
       seedUrls: sitemapUrls,
       onProgress,
+      robotsRules,
     });
   }
 
   const browser = await chromium.launch({ headless });
   try {
-    const context = await createBrowserContext(browser, auth, { ignoreHTTPSErrors });
+    const context = await createBrowserContext(browser, auth, {
+      ignoreHTTPSErrors,
+      authOrigins: [baseUrl],
+    });
 
     return await crawlPages(context, {
       baseUrl,
@@ -409,6 +519,7 @@ export async function discoverPages(
       timeout,
       seedUrls: sitemapUrls,
       onProgress,
+      robotsRules,
     });
   } finally {
     await browser.close();

@@ -3,7 +3,9 @@ export {
   crawlPages,
   discoverPages,
   fetchSitemapUrls,
+  isAllowedByRobots,
   parseRobotsSitemaps,
+  parseRobotsTxt,
   parseSitemapXml,
 } from './discover.js';
 export {

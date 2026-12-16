@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseCliArgs } from '../src/cli.js';
-import { parseRobotsSitemaps, parseSitemapXml } from '../src/discover.js';
+import { isAllowedByRobots, parseRobotsSitemaps, parseRobotsTxt, parseSitemapXml } from '../src/discover.js';
 
 describe('sitemap & CLI parsing', () => {
   it('parses urlset XML with entities and CDATA', () => {
@@ -46,6 +46,25 @@ describe('sitemap & CLI parsing', () => {
       'https://example.com/sitemap_index.xml',
       'https://example.com/blog-sitemap.xml',
     ]);
+  });
+
+  it('parses robots.txt Disallow and Allow rules with wildcards and longest-match precedence', () => {
+    const rules = parseRobotsTxt(`
+      User-agent: Googlebot
+      Disallow: /only-googlebot
+
+      User-agent: *
+      Disallow: /admin
+      Disallow: /*.pdf$
+      Allow: /admin/public
+    `);
+    expect(isAllowedByRobots('https://example.com/admin', rules)).toBe(false);
+    expect(isAllowedByRobots('https://example.com/admin/users', rules)).toBe(false);
+    expect(isAllowedByRobots('https://example.com/admin/public', rules)).toBe(true);
+    expect(isAllowedByRobots('https://example.com/only-googlebot', rules)).toBe(true);
+    expect(isAllowedByRobots('https://example.com/docs/file.pdf?x=1', rules)).toBe(true);
+    expect(isAllowedByRobots('https://example.com/docs/file.pdf', rules)).toBe(false);
+    expect(isAllowedByRobots('https://example.com/about', rules)).toBe(true);
   });
 
   it('parses CLI arguments into ScreencapOptions', async () => {
