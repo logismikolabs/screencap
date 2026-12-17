@@ -257,6 +257,20 @@ describe('screencap end-to-end', () => {
     expect(leakAuthHeaders).toEqual([]);
   }, 30000);
 
+  it('fails captures on HTTP error status when failOnHttpError is set', async () => {
+    const outDir = path.join(tempRoot, 'http-error-gate');
+    const result = await screencap({
+      baseUrl,
+      discover: false,
+      pages: ['/does-not-exist'],
+      failOnHttpError: true,
+      outDir,
+    });
+    expect(result.screenshots).toEqual([]);
+    expect(result.failures).toHaveLength(1);
+    expect(result.failures[0].error).toContain('HTTP 404');
+  }, 30000);
+
   it('supports per-page init scripts, frozen clock, markers, stable frames, exact filenames, and page-error failures', async () => {
     const outDir = path.join(tempRoot, 'seeded-stable');
 

@@ -55,6 +55,18 @@ describe('url utilities', () => {
     expect(matchesUrlFilters(url, undefined, [/\/admin/])).toBe(true);
   });
 
+  it('matches unanchored globs and directory patterns with or without a trailing path', () => {
+    expect(matchesUrlFilters('http://localhost:3000/blog/post', ['blog/**'], undefined)).toBe(true);
+    expect(matchesUrlFilters('http://localhost:3000/admin', ['/admin/**'], undefined)).toBe(true);
+    expect(matchesUrlFilters('http://localhost:3000/admin/users', ['/admin/**'], undefined)).toBe(true);
+    expect(matchesUrlFilters('http://localhost:3000/admin', ['/admin*'], undefined)).toBe(true);
+    expect(matchesUrlFilters('http://localhost:3000/blog/post', ['/docs/**'], undefined)).toBe(false);
+
+    const globalRegex = /\/blog\//g;
+    expect(matchesUrlFilters('http://localhost:3000/blog/a', undefined, [globalRegex])).toBe(false);
+    expect(matchesUrlFilters('http://localhost:3000/blog/b', undefined, [globalRegex])).toBe(false);
+  });
+
   it('builds filesystem-safe screenshot filenames', () => {
     expect(buildScreenshotFilename('http://localhost:3000/', 'desktop', 'png')).toBe(
       'index--desktop.png',

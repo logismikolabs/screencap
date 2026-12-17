@@ -83,11 +83,17 @@ export function isLikelyAssetUrl(rawUrl: string): boolean {
  */
 export function globToRegExp(pattern: string): RegExp {
   let regex = '^';
+  let source = pattern;
+  let optionalTail = '';
+  if (source.endsWith('/**')) {
+    source = source.slice(0, -3);
+    optionalTail = '(?:/.*)?';
+  }
   let i = 0;
-  while (i < pattern.length) {
-    const ch = pattern[i];
+  while (i < source.length) {
+    const ch = source[i];
     if (ch === '*') {
-      if (pattern[i + 1] === '*') {
+      if (source[i + 1] === '*') {
         regex += '.*';
         i += 2;
         continue;
@@ -102,21 +108,23 @@ export function globToRegExp(pattern: string): RegExp {
     }
     i += 1;
   }
-  regex += '$';
+  regex += `${optionalTail}$`;
   return new RegExp(regex);
 }
 
 function matchesPattern(url: string, pattern: string | RegExp): boolean {
   if (pattern instanceof RegExp) {
+    pattern.lastIndex = 0;
     return pattern.test(url);
   }
   const re = globToRegExp(pattern);
   if (re.test(url)) return true;
 
-  // Also allow glob patterns like "/blog/**" or "/admin*" to match against pathname+search.
+  // Also allow glob patterns like "/blog/**" or "blog/**" to match against pathname+search.
   try {
     const parsed = new URL(url);
-    return re.test(`${parsed.pathname}${parsed.search}`);
+    const pathAndSearch = `${parsed.pathname}${parsed.search}`;
+    return re.test(pathAndSearch) || re.test(pathAndSearch.replace(/^\//, ''));
   } catch {
     return false;
   }

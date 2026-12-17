@@ -50,7 +50,7 @@
 
 ## Installation
 
-Install directly from the latest GitHub Release (no npm registry or auth required):
+Install directly from the latest GitHub Release (no npm auth required; the package's Playwright dependency still comes from the npm registry):
 
 ```bash
 npm install https://github.com/logismikolabs/screencap/releases/download/v0.1.0/screencap-0.1.0.tgz
@@ -145,10 +145,12 @@ Measured against [`https://awesome-apps.amplify.app/`](https://awesome-apps.ampl
 | `colorScheme` | `'light' \| 'dark' \| 'no-preference'` | `undefined` | Emulate `prefers-color-scheme`. |
 | `animations` | `'disabled' \| 'allow'` | `'disabled'` | Freeze CSS animations/transitions during capture. |
 | `mask` | `string[]` | `[]` | CSS selectors to mask during capture. |
+| `pageTargetMeta` | n/a | n/a | `PageTarget` entries also accept `markerText`, `filename`, `waitForSelector`, `waitForTimeout`, `initScript`, `selector`, `fullPage`, and `isolateContext`. |
 | `initScript` | `string \| ((target) => string \| undefined)` | `undefined` | Browser script run before navigation (per-page seeds); a target's own `initScript` takes precedence. |
 | `frozenTime` | `string \| number` | `undefined` | Freeze the page clock at this instant (ISO string or epoch ms) before navigation. |
 | `stableFrames` | `boolean` | `false` | Shoot viewport captures until two consecutive frames are identical (bounded), so late hydration does not land in the image. |
 | `failOnPageError` | `boolean` | `false` | Fail a capture when the page raises an uncaught error. |
+| `failOnHttpError` | `boolean` | `false` | Fail a capture when the page responds with an HTTP error status (4xx/5xx). |
 | `ignorePageErrors` | `string[]` | `[]` | Substrings of page-error messages to ignore when `failOnPageError` is set. |
 | `isolateContext` | `boolean` | `false` | Capture each target in a fresh browser context (isolated storage); a target's own `isolateContext` takes precedence. |
 | `hideSelectors` | `string[]` | `[]` | CSS selectors hidden via `visibility: hidden !important`. |
@@ -171,6 +173,8 @@ const urls = await discoverPages({
   crawl: true,
   sitemap: true,
   robotsTxt: true,
+  stripQuery: false,
+  stripHash: true,
   maxPages: 100,
   maxDepth: 3,
   include: ['/apps/**'],
@@ -247,6 +251,7 @@ Options:
       --frozen-time <iso>       Freeze the page clock at this ISO instant
       --stable-frames           Shoot until two consecutive frames are identical
       --fail-on-page-error      Fail captures whose page raises an uncaught error
+      --fail-on-http-error      Fail captures whose page responds with an HTTP error status
       --header <Key:Value>      Extra HTTP header (repeatable)
       --headed                  Run browser in headed mode
   -h, --help                    Show this help message

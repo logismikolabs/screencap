@@ -215,6 +215,8 @@ export interface ScreencapOptions {
   initScript?: string | ((target: PageTarget & { url: string }) => string | undefined);
   /** Frozen clock instant (ISO string or epoch ms) installed before navigation. */
   frozenTime?: string | number;
+  /** Fail a capture when the page responds with an HTTP error status (default: false). */
+  failOnHttpError?: boolean;
   /**
    * Capture viewport screenshots only after two consecutive frames are
    * identical (bounded retries), so late hydration does not land in the image.

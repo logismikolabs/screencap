@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFile } from 'node:fs/promises';
+import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -47,6 +48,7 @@ Options:
       --frozen-time <iso>       Freeze the page clock at this ISO instant
       --stable-frames           Shoot until two consecutive frames are identical
       --fail-on-page-error      Fail captures whose page raises an uncaught error
+      --fail-on-http-error      Fail captures whose page responds with an HTTP error status
       --header <Key:Value>      Extra HTTP header (repeatable)
       --headed                  Run browser in headed mode
   -h, --help                    Show this help message
@@ -66,11 +68,21 @@ function parseViewportToken(token: string): ViewportConfig | keyof typeof VIEWPO
   }
   const width = Number.parseInt(match[1], 10);
   const height = Number.parseInt(match[2], 10);
+  if (width <= 0 || height <= 0) {
+    throw new Error(`Invalid viewport "${token}". Width and height must be positive.`);
+  }
   return {
     name: `${width}x${height}`,
     width,
     height,
   };
+}
+
+function parseNonNegativeInt(value: string, flag: string): number {
+  if (!/^\d+$/.test(value)) {
+    throw new Error(`${flag} must be a non-negative integer (got "${value}").`);
+  }
+  return Number.parseInt(value, 10);
 }
 
 function parsePositiveInt(value: string, flag: string): number {
@@ -123,6 +135,7 @@ export async function parseCliArgs(argv: string[]): Promise<{
       'frozen-time': { type: 'string' },
       'stable-frames': { type: 'boolean' },
       'fail-on-page-error': { type: 'boolean' },
+      'fail-on-http-error': { type: 'boolean' },
       header: { type: 'string', multiple: true },
       headed: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
@@ -150,7 +163,7 @@ export async function parseCliArgs(argv: string[]): Promise<{
   if (values['pages-file']) {
     const raw = await readFile(path.resolve(values['pages-file']), 'utf8');
     for (const line of raw.split(/\r?\n/)) {
-      const trimmed = line.trim();
+      const trimmed = line.replace(/\s+#.*$/, '').trim();
       if (trimmed && !trimmed.startsWith('#')) {
         pages.push(trimmed);
       }
@@ -255,7 +268,7 @@ export async function parseCliArgs(argv: string[]): Promise<{
     fullPage,
     selector: values.selector,
     format,
-    quality: values.quality ? parsePositiveInt(values.quality, '--quality') : undefined,
+    quality: values.quality !== undefined ? parseNonNegativeInt(values.quality, '--quality') : undefined,
     concurrency: values.concurrency
       ? parsePositiveInt(values.concurrency, '--concurrency')
       : undefined,
@@ -263,7 +276,7 @@ export async function parseCliArgs(argv: string[]): Promise<{
     waitUntil,
     waitForSelector: values['wait-for-selector'],
     waitForTimeout: values['wait-for-timeout']
-      ? parsePositiveInt(values['wait-for-timeout'], '--wait-for-timeout')
+      ? parseNonNegativeInt(values['wait-for-timeout'], '--wait-for-timeout')
       : undefined,
     colorScheme,
     animations,
@@ -276,6 +289,7 @@ export async function parseCliArgs(argv: string[]): Promise<{
     frozenTime: values['frozen-time'],
     stableFrames: values['stable-frames'] ? true : undefined,
     failOnPageError: values['fail-on-page-error'] ? true : undefined,
+    failOnHttpError: values['fail-on-http-error'] ? true : undefined,
     auth:
       values['storage-state'] || Object.keys(headers).length > 0
         ? {
@@ -335,7 +349,7 @@ async function main(): Promise<void> {
 
 const isMainModule =
   process.argv[1] !== undefined &&
-  import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+  import.meta.url === pathToFileURL(realpathSync(path.resolve(process.argv[1]))).href;
 
 if (isMainModule) {
   main().catch((err) => {

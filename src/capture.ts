@@ -116,6 +116,7 @@ export async function screencap(options: ScreencapOptions): Promise<CaptureResul
     failOnPageError = false,
     ignorePageErrors = [],
     isolateContext: defaultIsolateContext = false,
+    failOnHttpError = false,
   } = options;
 
   const shouldDiscover =
@@ -288,6 +289,9 @@ export async function screencap(options: ScreencapOptions): Promise<CaptureResul
                 if (seedScript) await page.addInitScript(seedScript);
 
                 const response = await page.goto(target.url, { waitUntil, timeout });
+                if (failOnHttpError && response && response.status() >= 400) {
+                  throw new Error(`HTTP ${response.status()} for ${target.url}`);
+                }
 
                 if (targetWaitSelector) {
                   await page.locator(targetWaitSelector).first().waitFor({
@@ -329,8 +333,33 @@ export async function screencap(options: ScreencapOptions): Promise<CaptureResul
                   ...(format === 'jpeg' && quality !== undefined ? { quality } : {}),
                 };
 
+                let capturedWidth = vp.width;
+                let capturedHeight = vp.height;
                 if (targetSelector) {
-                  await page.locator(targetSelector).first().screenshot(screenshotOptions);
+                  const locator = page.locator(targetSelector).first();
+                  const box = await locator.boundingBox();
+                  if (box) {
+                    capturedWidth = Math.round(box.width);
+                    capturedHeight = Math.round(box.height);
+                  }
+                  if (stableFrames) {
+                    let buffer: Buffer | null = null;
+                    let previousHash = '';
+                    for (let shot = 0; shot < 25; shot += 1) {
+                      buffer = await locator.screenshot({
+                        animations,
+                        ...(maskLocators.length > 0 ? { mask: maskLocators } : {}),
+                      });
+                      const hash = createHash('sha1').update(buffer).digest('hex');
+                      if (hash === previousHash) break;
+                      previousHash = hash;
+                      await page.waitForTimeout(400);
+                    }
+                    if (!buffer) throw new Error('Stable-frame capture produced no frame');
+                    await writeFile(filePath, buffer);
+                  } else {
+                    await locator.screenshot(screenshotOptions);
+                  }
                 } else if (stableFrames) {
                   const { path: _path, ...bufferOptions } = screenshotOptions;
                   let buffer: Buffer | null = null;
@@ -358,8 +387,8 @@ export async function screencap(options: ScreencapOptions): Promise<CaptureResul
                   url: target.url,
                   path: filePath,
                   viewport: vp.name,
-                  width: vp.width,
-                  height: vp.height,
+                  width: capturedWidth,
+                  height: capturedHeight,
                   fullPage: targetFullPage,
                   ...(targetSelector ? { selector: targetSelector } : {}),
                   durationMs: Date.now() - taskStart,

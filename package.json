@@ -20,9 +20,13 @@
   ],
   "scripts": {
     "build": "tsc",
+    "prepack": "npm run build",
     "test": "vitest run",
+    "test:unit": "vitest run tests/url.test.ts tests/discover.test.ts",
+    "test:e2e": "vitest run tests/e2e.test.ts",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "typecheck:tests": "tsc -p tsconfig.test.json"
   },
   "keywords": [
     "screenshot",
