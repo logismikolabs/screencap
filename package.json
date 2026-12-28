@@ -1,5 +1,8 @@
 {
-  "name": "screencap",
+  "name": "@logismikolabs/screencap",
+  "publishConfig": {
+    "access": "public"
+  },
   "version": "0.1.0",
   "description": "Capture screenshots across all pages of a web app via auto-discovery (crawling & sitemap.xml) or user-provided URLs.",
   "type": "module",

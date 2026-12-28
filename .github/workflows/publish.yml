@@ -1,0 +1,51 @@
+name: Publish to npm
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Check for npm token
+        if: env.NODE_AUTH_TOKEN == ''
+        run: 'echo "::notice::Skipping npm publish. Add a repository secret named NPM_TOKEN (an npm token with publish rights for the @logismikolabs scope)."'
+
+      - name: Check if this version is already on npm
+        id: check
+        if: env.NODE_AUTH_TOKEN != ''
+        run: |
+          NAME="$(node -p "require('./package.json').name")"
+          VERSION="$(node -p "require('./package.json').version")"
+          if npm view "${NAME}@${VERSION}" version >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "Skipping ${NAME}@${VERSION}: already published."
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install dependencies
+        if: env.NODE_AUTH_TOKEN != '' && steps.check.outputs.published != 'true'
+        run: npm install --no-audit --no-fund
+
+      - name: Publish
+        if: env.NODE_AUTH_TOKEN != '' && steps.check.outputs.published != 'true'
+        run: npm publish --provenance --access public

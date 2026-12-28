@@ -59,7 +59,7 @@
             <a class="btn btn-ghost" href="https://github.com/logismikolabs/screencap">View Source</a>
           </div>
           <div class="install-box">
-            <code id="install-cmd">npm install https://github.com/logismikolabs/screencap/releases/download/v0.1.0/screencap-0.1.0.tgz</code>
+            <code id="install-cmd">npm install -D @logismikolabs/screencap</code>
             <button class="copy-btn" type="button" onclick="copyInstall()">Copy</button>
           </div>
         </div>
@@ -216,7 +216,7 @@ npx screencap --url https://awesome-apps.amplify.app/ --viewports desktop,mobile
 
 # Explicit pages, dark mode, element selector, and auth header
 npx screencap --url http://localhost:3000 --pages /,/pricing --selector "#hero" --color-scheme dark --header "Authorization: Bearer token"</pre>
-        <pre id="code-api" style="display:none;">import { screencap } from 'screencap';
+        <pre id="code-api" style="display:none;">import { screencap } from '@logismikolabs/screencap';
 
 const result = await screencap({
   baseUrl: 'https://awesome-apps.amplify.app/',

@@ -19,5 +19,5 @@ npm test
 
 - **Capture behavior:** implement in `src/capture.ts` with types in `src/types.ts`; mirror new options in the CLI (`src/cli.ts`, including `HELP_TEXT`) and in the README API and CLI tables.
 - **Discovery:** keep link crawling, sitemap parsing, and robots handling in `src/discover.ts`, URL helpers in `src/url.ts`, with unit tests in `tests/`.
-- **Docs site:** update `docs/index.html` when a feature changes what users see (for example new capture options); keep version strings, benchmark figures, and install commands in sync with `package.json` and the latest GitHub Release.
+- **Docs site:** update `docs/index.html` when a feature changes what users see (for example new capture options); keep version strings, benchmark figures, and install commands in sync with `package.json` and the published npm release.
 - **Style:** never use em dashes (`U+2014`) in prose, comments, or documentation. Always run `npm run typecheck`, `npm run build`, and `npm test` before opening a PR.

@@ -50,11 +50,17 @@
 
 ## Installation
 
-Install directly from the latest GitHub Release (no npm auth required; the package's Playwright dependency still comes from the npm registry):
+Install from npm (Playwright comes from the npm registry), then install Chromium once:
 
 ```bash
-npm install https://github.com/logismikolabs/screencap/releases/download/v0.1.0/screencap-0.1.0.tgz
+npm install -D @logismikolabs/screencap
 npx playwright install chromium
+```
+
+Or run it without installing it first:
+
+```bash
+npx @logismikolabs/screencap --help
 ```
 
 Or run directly from source:
@@ -84,7 +90,7 @@ npx screencap --url http://localhost:3000 --pages /,/pricing --selector "#hero" 
 ### Programmatic API
 
 ```ts
-import { screencap } from 'screencap';
+import { screencap } from '@logismikolabs/screencap';
 
 const result = await screencap({
   baseUrl: 'https://awesome-apps.amplify.app/',
@@ -166,7 +172,7 @@ Measured against [`https://awesome-apps.amplify.app/`](https://awesome-apps.ampl
 Standalone helper to discover same-origin URLs without capturing screenshots:
 
 ```ts
-import { discoverPages } from 'screencap';
+import { discoverPages } from '@logismikolabs/screencap';
 
 const urls = await discoverPages({
   baseUrl: 'https://awesome-apps.amplify.app/',
@@ -187,7 +193,7 @@ Also exported: `crawlPages`, `fetchSitemapUrls`, `parseSitemapXml`, `parseRobots
 ### Authentication & Dynamic Content Example
 
 ```ts
-import { screencap } from 'screencap';
+import { screencap } from '@logismikolabs/screencap';
 
 await screencap({
   baseUrl: 'https://app.example.com',

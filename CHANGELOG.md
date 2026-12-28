@@ -14,3 +14,4 @@ Versioning reset: earlier 0.2.0 and 0.3.0 releases are withdrawn. Everything bel
 - `failOnPageError`: fail a capture when the page raises an uncaught error, with `ignorePageErrors` filters for known noise.
 - Per-target context isolation: `isolateContext` captures a target in its own fresh browser context (isolated storage), with a matching top-level option that targets can override.
 - CLI flags: `--seed-file`, `--frozen-time`, `--stable-frames`, `--fail-on-page-error`, `--pages-file`, `--storage-state`, `--header`.
+- Published to npm as `@logismikolabs/screencap` (v0.1.0).
