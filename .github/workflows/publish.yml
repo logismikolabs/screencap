@@ -46,6 +46,10 @@ jobs:
         if: env.NODE_AUTH_TOKEN != '' && steps.check.outputs.published != 'true'
         run: npm install --no-audit --no-fund
 
+      - name: Build
+        if: env.NODE_AUTH_TOKEN != '' && steps.check.outputs.published != 'true'
+        run: npm run build
+
       - name: Publish
         if: env.NODE_AUTH_TOKEN != '' && steps.check.outputs.published != 'true'
         run: npm publish --provenance --access public
