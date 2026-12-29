@@ -73,6 +73,16 @@ npx playwright install chromium
 npm run build
 ```
 
+## GitHub Actions
+
+```yaml
+- uses: logismikolabs/screencap@v0.1.0
+  with:
+    args: --url http://localhost:3000 --viewports desktop,mobile --out ./screenshots
+```
+
+The action installs Chromium before it runs. `args` is passed straight to the `screencap` CLI, and `version` selects the npm release to run (default `latest`).
+
 ---
 
 ## Quick Start
@@ -298,6 +308,7 @@ Each run saves screenshots named `<slug>--<viewport>.<ext>` (for example `index-
 - [screencheck](https://github.com/logismikolabs/screencheck): visual QA and consistency review built on screencap captures, with local heuristics, baseline diffing, and Vision LLM review.
 - [pngtool](https://github.com/logismikolabs/pngtool): zero-dependency PNG primitives (decode, dHash, diffing, tiling) extracted from screencheck for screenshot pipelines.
 - Benchmark write-up: [26 pages in 7.69 seconds](https://logismikolabs.github.io/writing/26-pages-in-7-69-seconds.html) covers the method behind the Benchmarks section above.
+- Need help capturing or testing a web app at scale? See [Logismiko Labs services](https://logismikolabs.com/#services).
 
 ## Development
 

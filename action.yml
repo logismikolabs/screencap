@@ -1,0 +1,27 @@
+name: 'screencap'
+description: 'Capture screenshots across every page of a web app via auto-discovery or an explicit page list'
+author: 'Logismiko Labs'
+branding:
+  icon: 'camera'
+  color: 'teal'
+
+inputs:
+  args:
+    description: 'Arguments passed to the screencap CLI'
+    required: false
+    default: '--help'
+  version:
+    description: 'Version of @logismikolabs/screencap to run'
+    required: false
+    default: 'latest'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Install Chromium
+      shell: bash
+      run: npx --yes playwright install --with-deps chromium
+
+    - name: Run screencap
+      shell: bash
+      run: npx --yes @logismikolabs/screencap@${{ inputs.version }} ${{ inputs.args }}
